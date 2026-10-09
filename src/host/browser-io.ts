@@ -2,7 +2,7 @@
 import { SOUND_UNIT_MS } from '../contract';
 import type { InputMode, Io } from '../contract';
 import { Beeper } from './audio';
-import { buttonsFor, type ButtonSpec } from './buttons';
+import { buttonsFor, hotkeyLabel, type ButtonSpec } from './buttons';
 import { KeyLatch } from './keys';
 
 export interface BrowserIoOptions {
@@ -45,7 +45,7 @@ export class BrowserIo implements Io {
       const b = document.createElement('button');
       b.type = 'button';
       if (cls) b.className = cls;
-      b.textContent = label;
+      b.textContent = hotkeyLabel(spec.key, label);
       b.dataset.key = spec.key;
       b.addEventListener('click', () => {
         this.beeper.unlock();
@@ -72,7 +72,8 @@ export class BrowserIo implements Io {
       for (const spec of specs) {
         const d = dirs[spec.key];
         if (d) {
-          const b = make(spec, `pad pad-${d.cell}`, `${d.arrow}\n${spec.key}`);
+          const b = make(spec, `pad pad-${d.cell}`);
+          b.textContent = `${d.arrow}\n${spec.key}`;
           b.setAttribute('aria-label', d.word);
           pad.appendChild(b);
         } else {

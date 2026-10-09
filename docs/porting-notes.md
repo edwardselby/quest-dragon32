@@ -128,6 +128,9 @@ Fixes are always on. Each fix carries `// FIX(Bn)` in the code, a regression tes
 | B20 | 7930 | EX rises even after running away | Keep |
 | B21 | 13100 | Title screen scrolls | Keep (matches screenshot 1) |
 
+Not a bug: 3500 (`B=B-1`, maybe `+2`) never clamps, but it only runs while standing on a site, and 85/90 put every site in columns 2..31, so B stays in 1..32. Reachable only with injected test state (`test/game/scenarios/site.test.ts` documents it).
+
+
 ## 5. Test harness
 
 - `Mulberry32(seed)`: the production PRNG.

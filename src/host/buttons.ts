@@ -32,3 +32,11 @@ export function buttonsFor(mode: InputMode): ButtonSpec[] {
       return [];
   }
 }
+
+/** Show the keyboard shortcut in the label: key 'F' + 'FIGHT' -> '[F]IGHT'; 'ENTER' and the like unchanged. */
+export function hotkeyLabel(key: string, label: string): string {
+  if (!/^[A-Z0-9]$/.test(key)) return label;
+  if (label === key) return label;
+  if (label.toUpperCase().startsWith(key)) return `[${label[0]}]${label.slice(1)}`;
+  return `${label} [${key}]`;
+}
