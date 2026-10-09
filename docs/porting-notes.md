@@ -106,16 +106,16 @@ Fixes are always on. Each fix carries `// FIX(Bn)` in the code, a regression tes
 
 | ID | Lines | Bug | Action |
 |---|---|---|---|
-| B1 | 6030 | `IF2THEN6050` always true: you cannot leave the tower; L attacks | Fix: `Q=2` |
-| B2 | 7450 | "THEY WERE SURPRISED!" never prints (PRINT inside `IF SU=1`) | Fix: always print B$ |
-| B3 | 7800 | Run check compares speed `SP` with column `B`; band speed `BS` (7310) never used | Fix: `SP>BS` |
-| B4 | 5210/7930 | `SF` never cleared: after a search ambush, the next ordinary encounter sends you back "into" the site; leaving then RETURNs with no GOSUB (?RG ERROR) | Fix: `SF=0` when used at 7930 |
-| B5 | 7000/5020 | `Z` only reset by 3500: walk away from a castle and USE the key anywhere to enter it | Fix: `Z=0` at 1100 |
-| B6 | 1030–1060 | USE leaves `Q` = item number; items 3–6 then move you N/S/E/W | Fix: keep the command in its own variable; USE never moves |
-| B7 | 5400 | A trap can take M ≤ 0 and 3500 can step onto a band before the death check (RND(M+M/4) with M ≤ 0) | Fix: death check after 5400 |
-| B8 | 2100 | Any characters accepted; negatives create items and gold; long input scrolls | Fix: digits only, max 5 |
-| B9 | 5600/8710 | Missing `;` scrolls the map / inventory | Fix: add `;`. Leave 5900 and 9500 |
-| B10 | 8760 | Selling: the raised offer can exceed your ask and you get the higher amount | Fix: cap V at J |
+| B1 | 6030 | `IF2THEN6050` always true: you cannot leave the tower; L attacks | Fix: `Q=2`. *Fixed:* `tower()` in battle.ts tests `s.Q === 2`; L takes 6040. |
+| B2 | 7450 | "THEY WERE SURPRISED!" never prints (PRINT inside `IF SU=1`) | Fix: always print B$. *Fixed:* 7450 in `battle()` prints `B$;" WERE SURPRISED!"` for SU=±1. |
+| B3 | 7800 | Run check compares speed `SP` with column `B`; band speed `BS` (7310) never used | Fix: `SP>BS`. *Fixed:* 7800 in `battle()`; the RND(100) is still always rolled. |
+| B4 | 5210/7930 | `SF` never cleared: after a search ambush, the next ordinary encounter sends you back "into" the site; leaving then RETURNs with no GOSUB (?RG ERROR) | Fix: `SF=0` when used at 7930. *Fixed:* 7930 sets `Z=SF:SF=0` before returning to 5100. |
+| B5 | 7000/5020 | `Z` only reset by 3500: walk away from a castle and USE the key anywhere to enter it | Fix: `Z=0` at 1100. *Fixed:* first statement group of 1100 in `Quest.step()`. |
+| B6 | 1030–1060 | USE leaves `Q` = item number; items 3–6 then move you N/S/E/W | Fix: keep the command in its own variable; USE never moves. *Fixed:* `cmd` holds Q from 1009; 1020's ON…GOSUB, the Q=1/2 redraw test and 1030-1066 all use `cmd`. |
+| B7 | 5400 | A trap can take M ≤ 0 and 3500 can step onto a band before the death check (RND(M+M/4) with M ≤ 0) | Fix: death check after 5400. *Fixed:* `deathCheck()` (5900) right after `M=M-J` in 5400, before GOTO 5350. |
+| B8 | 2100 | Any characters accepted; negatives create items and gold; long input scrolls | Fix: digits only, max 5. *Fixed:* 2130 in `inputNumber()` appends only `0-9` while LEN(A$)<5; other keys are ignored (Enter and backspace unchanged). |
+| B9 | 5600/8710 | Missing `;` scrolls the map / inventory | Fix: add `;`. Leave 5900 and 9500. *Fixed:* no `newline()` after 5600 "YOU SAVED THEM" and 8710 E$. |
+| B10 | 8760 | Selling: the raised offer can exceed your ask and you get the higher amount | Fix: cap V at J. *Fixed:* 8760 `IF V>J THEN V=J` after `V=V+ZZ`. |
 | B11 | 8740 | OL never decreases while selling; `OL=0` never fires | Keep |
 | B12 | 1150 | FOR without NEXT | Keep (three sounds) |
 | B13 | 9000 | Every redraw re-randomises swamp and mountain cells; S1 goes stale | Keep; do not "fix" in the renderer |
