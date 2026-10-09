@@ -11,6 +11,8 @@ import { newState, type G, type GameState } from './state';
 
 export class Quest implements G {
   s: GameState = newState();
+  /** Called at the top of every WHAT NOW SIRE? prompt (1008). */
+  onCheckpoint?: () => void; // save system (T7)
 
   constructor(public readonly env: GameEnv) {}
 
@@ -105,6 +107,14 @@ export class Quest implements G {
     speed(this);
   }
 
+  /** Puts a saved game back: the variables and the 512 screen codes. Then loop(1008). */
+  restore(state: GameState, mem: ArrayLike<number>): void {
+    // save system (T7)
+    if (mem.length !== 512) throw new RangeError(`restore: screen of ${mem.length} bytes`);
+    this.s = state;
+    for (let i = 0; i < 512; i++) this.env.screen.poke(1024 + i, mem[i]);
+  }
+
   /** Lines 9000-9120. */
   drawMap(): void {
     drawMap(this);
@@ -156,6 +166,7 @@ export class Quest implements G {
         drawMap(this);
         return 1000;
       case 1008: {
+        this.onCheckpoint?.(); // save system (T7)
         clearStatus(this);
         sc.printAt(s.PL, 'WHAT NOW SIRE?');
         s.A$ = 'IUNSEW';

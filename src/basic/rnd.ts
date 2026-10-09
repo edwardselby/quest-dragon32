@@ -14,6 +14,14 @@ export class Mulberry32 implements Rng {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
+  /** The raw 32-bit state, for saving (T7). */
+  getState(): number {
+    return this.state;
+  }
+  /** Restores a state from getState() (T7). */
+  setState(n: number): void {
+    this.state = n >>> 0;
+  }
 }
 
 /**
