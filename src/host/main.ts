@@ -48,19 +48,19 @@ function startGame(app: HTMLElement): void {
   app.append(canvas, buttons, again, toolbar, error);
 
   const io = new BrowserIo({ buttonsEl: buttons });
-  io.speed = load('quest.speed', 'snappy') === 'classic' ? 1 : 4;
+  io.speed = load('quest.speed', 'classic') === 'snappy' ? 2 : 1;
   io.beeper.muted = load('quest.muted', '0') === '1';
 
   const speed = el('button', 'tool');
   const mute = el('button', 'tool');
   const seedLabel = el('span', 'seed');
   const paint = (): void => {
-    speed.textContent = io.speed === 4 ? 'Snappy' : 'Classic';
+    speed.textContent = io.speed === 2 ? 'Snappy (2x)' : 'Classic';
     mute.textContent = io.beeper.muted ? 'Muted' : 'Sound on';
   };
   speed.addEventListener('click', () => {
-    io.speed = io.speed === 4 ? 1 : 4;
-    save('quest.speed', io.speed === 4 ? 'snappy' : 'classic');
+    io.speed = io.speed === 2 ? 1 : 2;
+    save('quest.speed', io.speed === 2 ? 'snappy' : 'classic');
     paint();
     speed.blur();
   });
@@ -76,14 +76,26 @@ function startGame(app: HTMLElement): void {
 
   let renderer: Renderer | null = null;
   const fit = (): void => {
-    const used = app.offsetHeight - canvas.offsetHeight;
+    const cs = getComputedStyle(app);
+    let used = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    let visible = 0;
+    for (const child of Array.from(app.children)) {
+      if (getComputedStyle(child).display === 'none') continue;
+      visible++;
+      if (child !== canvas) used += (child as HTMLElement).offsetHeight;
+    }
+    used += (parseFloat(cs.rowGap) || 0) * Math.max(0, visible - 1);
     const avail = window.innerHeight - used - 8;
-    const m = Math.max(1, Math.floor(Math.min((window.innerWidth - 32) / PIXEL_W, avail / PIXEL_H)));
+    const raw = Math.min((window.innerWidth - 32) / PIXEL_W, avail / PIXEL_H);
+    const m = Math.floor(raw) >= 2 ? Math.floor(raw) : Math.max(1, raw);
     canvas.style.width = `${PIXEL_W * m}px`;
     canvas.style.height = `${PIXEL_H * m}px`;
   };
   window.addEventListener('resize', fit);
-  new ResizeObserver(fit).observe(buttons);
+  window.addEventListener('orientationchange', fit);
+  const ro = new ResizeObserver(fit);
+  ro.observe(buttons);
+  ro.observe(toolbar);
   const loop = (): void => {
     renderer?.frame();
     requestAnimationFrame(loop);
@@ -155,10 +167,10 @@ function start(): void {
   };
   const io = new BrowserIo({ buttonsEl: buttons, onButton: show });
 
-  const speed = el('button', 'tool', 'Snappy');
+  const speed = el('button', 'tool', 'Classic');
   speed.addEventListener('click', () => {
-    io.speed = io.speed === 4 ? 1 : 4;
-    speed.textContent = io.speed === 4 ? 'Snappy' : 'Classic';
+    io.speed = io.speed === 2 ? 1 : 2;
+    speed.textContent = io.speed === 2 ? 'Snappy (2x)' : 'Classic';
   });
   const mute = el('button', 'tool', 'Sound on');
   mute.addEventListener('click', () => {

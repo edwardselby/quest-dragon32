@@ -1,7 +1,7 @@
 :root { color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: #111; color: #ddd; font-family: system-ui, sans-serif; overflow-x: hidden; }
-#app { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; min-height: 100vh; min-height: 100dvh; }
+#app { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; }
 canvas.screen { image-rendering: pixelated; background: #000; max-width: 100%; display: block; }
 .buttons, .toolbar { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 100%; }
 button { min-width: 44px; min-height: 44px; padding: 0 14px; font: inherit; font-weight: 600; color: #eee; background: #2a2a2a; border: 1px solid #555; border-radius: 6px; cursor: pointer; }
@@ -13,4 +13,16 @@ button:active { background: #3a3a3a; }
 .error:empty { display: none; }
 button.again { min-height: 52px; padding: 0 28px; font-size: 1.1rem; background: #1d4d1d; border-color: #5a5; }
 button.again[hidden] { display: none; }
-.buttons { max-width: 480px; }
+.buttons { display: flex; justify-content: center; align-items: center; width: 100%; max-width: 480px; min-height: 184px; }
+.buttons .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.buttons .wide { min-height: 44px; padding: 0 20px; }
+.layout-dpad { gap: 16px; }
+.layout-dpad .side { display: flex; flex-direction: column; gap: 8px; }
+.dpad { display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(2, 56px); gap: 8px; }
+.pad { width: 56px; height: 56px; min-width: 56px; min-height: 56px; padding: 0; white-space: pre; line-height: 1.1; }
+.pad-n { grid-column: 2; grid-row: 1; }
+.pad-w { grid-column: 1; grid-row: 2; }
+.pad-s { grid-column: 2; grid-row: 2; }
+.pad-e { grid-column: 3; grid-row: 2; }
+.keypad { display: grid; grid-template-columns: repeat(3, 64px); gap: 8px; }
+.keypad .key { min-width: 56px; min-height: 56px; padding: 0 4px; font-size: 0.9rem; }

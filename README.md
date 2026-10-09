@@ -18,14 +18,16 @@ npm test         # unit tests
 
 - Keyboard: letters, digits, Enter, Backspace and Space, exactly as the game asks for them.
   Arrow keys move N/S/E/W whenever the game is asking for a direction.
-- On-screen buttons under the canvas follow whatever the game is asking for (directions,
-  number pad, Y/N, Enter and so on), so it plays on a phone.
+- On-screen buttons under the canvas follow whatever the game is asking for: a d-pad plus
+  the other actions at the main prompt, a phone-style keypad for numbers, and a centred row
+  for Y/N, Enter and other choices, so it plays on a phone. The canvas scales to fill the
+  window (whole-number scale when it can, fractional on small screens).
 - When a game ends (dead or won) a PLAY AGAIN button appears; Enter works too.
 
 ## Toolbar
 
-- **Snappy / Classic**: Snappy (default) runs delays and sounds 4x faster than the Dragon;
-  Classic uses the original timing. Remembered in `localStorage`.
+- **Classic / Snappy (2x)**: Classic (default) uses the original Dragon timing; Snappy runs
+  delays and sounds 2x faster. Remembered in `localStorage`.
 - **Sound on / Muted**: remembered in `localStorage`.
 - **seed N**: the random seed of the current game.
 

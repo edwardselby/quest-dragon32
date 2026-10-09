@@ -2,7 +2,7 @@
 import { SOUND_UNIT_MS } from '../contract';
 import type { InputMode, Io } from '../contract';
 import { Beeper } from './audio';
-import { buttonsFor } from './buttons';
+import { buttonsFor, type ButtonSpec } from './buttons';
 import { KeyLatch } from './keys';
 
 export interface BrowserIoOptions {
@@ -15,8 +15,8 @@ export interface BrowserIoOptions {
 }
 
 export class BrowserIo implements Io {
-  /** 1 = Classic (Dragon timing), 4 = Snappy (default). */
-  speed = 4;
+  /** 1 = Classic (Dragon timing, default), 2 = Snappy. */
+  speed = 1;
   readonly latch: KeyLatch;
   readonly beeper: Beeper;
   mode: InputMode = { kind: 'none' };
@@ -40,17 +40,61 @@ export class BrowserIo implements Io {
     const el = this.buttonsEl;
     if (!el) return;
     el.replaceChildren();
-    for (const spec of buttonsFor(mode)) {
+    const specs = buttonsFor(mode);
+    const make = (spec: ButtonSpec, cls?: string, label = spec.label): HTMLButtonElement => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = spec.label;
+      if (cls) b.className = cls;
+      b.textContent = label;
       b.dataset.key = spec.key;
       b.addEventListener('click', () => {
         this.beeper.unlock();
         this.latch.put(spec.key);
         this.onButton?.(spec.key);
       });
-      el.appendChild(b);
+      return b;
+    };
+    const div = (cls: string): HTMLDivElement => {
+      const d = document.createElement('div');
+      d.className = cls;
+      return d;
+    };
+    const keys = specs.map((x) => x.key);
+    if (mode.kind === 'choice' && ['N', 'S', 'E', 'W'].every((k) => keys.includes(k))) {
+      const dirs: Record<string, { arrow: string; word: string; cell: string }> = {
+        N: { arrow: '\u2191', word: 'North', cell: 'n' },
+        W: { arrow: '\u2190', word: 'West', cell: 'w' },
+        S: { arrow: '\u2193', word: 'South', cell: 's' },
+        E: { arrow: '\u2192', word: 'East', cell: 'e' },
+      };
+      const side = div('side');
+      const pad = div('dpad');
+      for (const spec of specs) {
+        const d = dirs[spec.key];
+        if (d) {
+          const b = make(spec, `pad pad-${d.cell}`, `${d.arrow}\n${spec.key}`);
+          b.setAttribute('aria-label', d.word);
+          pad.appendChild(b);
+        } else {
+          side.appendChild(make(spec, 'wide'));
+        }
+      }
+      el.className = 'buttons layout-dpad';
+      el.append(side, pad);
+    } else if (mode.kind === 'number') {
+      const byKey = new Map(specs.map((x) => [x.key, x]));
+      const pad = div('keypad');
+      for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '\b', '0', '\r']) {
+        const spec = byKey.get(k);
+        if (spec) pad.appendChild(make(spec, 'key'));
+      }
+      el.className = 'buttons layout-number';
+      el.appendChild(pad);
+    } else {
+      el.className = 'buttons layout-row';
+      const row = div('row');
+      for (const spec of specs) row.appendChild(make(spec, 'wide'));
+      el.appendChild(row);
     }
   }
   delay(ms: number): Promise<void> {
