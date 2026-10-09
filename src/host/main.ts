@@ -6,6 +6,7 @@ import { BrowserIo } from './browser-io';
 import { buildDemoScreen } from './demo';
 import { mapKey } from './keys';
 import { PIXEL_H, PIXEL_W, Renderer } from './renderer';
+import { parse, SAVE_KEY, serialize, type SaveData } from './save';
 import { parseSeed } from './seed';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -29,6 +30,14 @@ function load(key: string, dflt: string): string {
 function save(key: string, value: string): void {
   try {
     localStorage.setItem(key, value);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+function remove(key: string): void {
+  try {
+    localStorage.removeItem(key);
   } catch {
     /* storage unavailable */
   }
@@ -112,8 +121,9 @@ function startGame(app: HTMLElement): void {
   });
 
   const fixed = parseSeed(location.search);
-  const play = async (): Promise<void> => {
-    const seed = fixed ?? randomSeed();
+  /** One game: a new one, or the saved one resumed at its WHAT NOW SIRE? prompt. */
+  const play = async (resume?: SaveData): Promise<void> => {
+    const seed = resume ? resume.seed : (fixed ?? randomSeed());
     seedLabel.textContent = `seed ${seed}`;
     again.hidden = true;
     error.textContent = '';
@@ -121,12 +131,28 @@ function startGame(app: HTMLElement): void {
     const screen = new VdgScreen();
     renderer = new Renderer(canvas, screen);
     fit();
+    const rng = new Mulberry32(seed);
+    if (resume) rng.setState(resume.rng);
+    const quest = new Quest({ screen, io, rng });
+    // Autosave at every WHAT NOW SIRE? prompt.
+    quest.onCheckpoint = () =>
+      save(
+        SAVE_KEY,
+        serialize({ seed, rng: rng.getState(), savedAt: Date.now(), state: quest.state, mem: Array.from(screen.mem) }),
+      );
     try {
-      await new Quest({ screen, io, rng: new Mulberry32(seed) }).run();
+      if (resume) {
+        quest.restore(resume.state, resume.mem);
+        await quest.loop(1008);
+      } else {
+        await quest.run();
+      }
     } catch (e) {
       error.textContent = `Error: ${e instanceof Error ? e.message : String(e)}`;
       console.error(e);
     }
+    // The game is over (dead, won or crashed): nothing to resume.
+    remove(SAVE_KEY);
     renderer.frame();
     io.setInput({ kind: 'none' });
     again.hidden = false;
@@ -144,7 +170,41 @@ function startGame(app: HTMLElement): void {
       window.addEventListener('keydown', onKey);
     });
   };
+
+  /** A valid save on load: show where the player was and offer RESUME / NEW GAME. */
+  const offer = async (saved: SaveData): Promise<boolean> => {
+    seedLabel.textContent = `seed ${saved.seed}`;
+    io.latch.take();
+    const screen = new VdgScreen();
+    new Quest({ screen, io, rng: new Mulberry32(saved.seed) }).restore(saved.state, saved.mem);
+    renderer = new Renderer(canvas, screen);
+    io.setInput({ kind: 'choice', keys: 'RN', labels: ['RESUME', 'NEW GAME'] });
+    fit();
+    for (;;) {
+      const k = await io.waitKey();
+      if (k === 'R' || k === '\r') return true;
+      if (k === 'N') return false;
+    }
+  };
+
   void (async () => {
+    const saved = parse(load(SAVE_KEY, ''));
+    if (saved) {
+      let resumed = false;
+      try {
+        if (await offer(saved)) {
+          resumed = true;
+          await play(saved);
+        }
+      } catch (e) {
+        // A save that cannot even be shown: forget it and start fresh.
+        console.error(e);
+      }
+      if (!resumed) {
+        remove(SAVE_KEY);
+        await play();
+      }
+    }
     for (;;) await play();
   })();
 }

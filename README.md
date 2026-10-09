@@ -24,6 +24,17 @@ npm test         # unit tests
   window (whole-number scale when it can, fractional on small screens).
 - When a game ends (dead or won) a PLAY AGAIN button appears; Enter works too.
 
+## Saving
+
+- The game autosaves at every WHAT NOW SIRE? prompt, in `localStorage` (key `quest.save`).
+- Reloading the page with a save shows the saved screen with **RESUME** (or Enter) and
+  **NEW GAME** buttons. RESUME puts you back at that turn's prompt with the same dice;
+  NEW GAME discards the save.
+- Nothing inside a turn is saved: a refresh mid-battle, mid-market or mid-search goes back to
+  the start of that turn.
+- The save is deleted when the game ends (dead or won). With `?seed=` and a save, RESUME
+  continues the saved game and NEW GAME uses the URL seed.
+
 ## Toolbar
 
 - **Classic / Snappy (2x)**: Classic (default) uses the original Dragon timing; Snappy runs
@@ -58,6 +69,8 @@ npm test         # unit tests
 11. Reload with `?seed=42` twice: the map is identical.
 12. Toggle Snappy/Classic and Mute; reload and confirm they stick.
 13. At 360 px width: no horizontal scroll, buttons wrap, all targets are easy to tap.
+14. Move a few turns, refresh, press RESUME: the map, position, men and inventory are as
+    they were. Refresh again and press NEW GAME: a fresh game starts.
 
 ## Provenance
 
