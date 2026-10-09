@@ -14,6 +14,11 @@ npm run build    # type-check and production build
 npm test         # unit tests
 ```
 
+On your phone: `npm run dev -- --host`, then open the Network URL Vite prints (e.g.
+`http://192.168.1.84:5173/`) on the phone; both devices must be on the same Wi-Fi.
+The page has a web manifest, so "Add to Home Screen" opens it standalone (no service worker,
+so it needs the server or hosting to be reachable).
+
 ## Controls
 
 - Keyboard: letters, digits, Enter, Backspace and Space, exactly as the game asks for them.
@@ -71,6 +76,10 @@ npm test         # unit tests
 13. At 360 px width: no horizontal scroll, buttons wrap, all targets are easy to tap.
 14. Move a few turns, refresh, press RESUME: the map, position, men and inventory are as
     they were. Refresh again and press NEW GAME: a fresh game starts.
+15. Portrait at 360 px wide: no horizontal scroll, buttons reachable with a thumb.
+16. Landscape phone (e.g. 740x360): canvas and buttons side by side, nothing scrolls.
+17. Add to home screen and open it: standalone, no browser chrome.
+18. Sound plays after the first tap (iOS Safari included).
 
 ## Provenance
 

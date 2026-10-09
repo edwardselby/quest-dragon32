@@ -22,7 +22,8 @@ export class Beeper {
         if (!Ctor) return;
         this.ctx = new Ctor();
       }
-      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      // iOS may also report 'interrupted' after a call or lock; resume covers both.
+      if ((this.ctx.state as string) !== 'running') void this.ctx.resume();
     } catch {
       this.ctx = null;
     }

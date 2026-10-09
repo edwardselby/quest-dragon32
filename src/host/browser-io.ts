@@ -28,6 +28,10 @@ export class BrowserIo implements Io {
     this.beeper = opts.beeper ?? new Beeper();
     this.buttonsEl = opts.buttonsEl;
     this.onButton = opts.onButton;
+    // iOS only unlocks audio inside a gesture: do it on the first touch, before click.
+    const unlock = (): void => this.beeper.unlock();
+    this.buttonsEl?.addEventListener('pointerdown', unlock, { passive: true });
+    this.buttonsEl?.addEventListener('touchstart', unlock, { passive: true });
   }
   inkey(): string {
     return this.latch.take();

@@ -54,11 +54,18 @@ function startGame(app: HTMLElement): void {
   const again = el('button', 'again', 'PLAY AGAIN');
   again.hidden = true;
   const error = el('div', 'error');
-  app.append(canvas, buttons, again, toolbar, error);
+  const side = el('div', 'side');
+  side.append(buttons, again, toolbar, error);
+  app.append(canvas, side);
 
   const io = new BrowserIo({ buttonsEl: buttons });
   io.speed = load('quest.speed', 'classic') === 'snappy' ? 2 : 1;
   io.beeper.muted = load('quest.muted', '0') === '1';
+
+  // Unlock audio on the first touch/press anywhere in the control area, before click fires.
+  const unlockAudio = (): void => io.beeper.unlock();
+  side.addEventListener('pointerdown', unlockAudio, { passive: true });
+  side.addEventListener('touchstart', unlockAudio, { passive: true });
 
   const speed = el('button', 'tool');
   const mute = el('button', 'tool');
@@ -84,27 +91,32 @@ function startGame(app: HTMLElement): void {
   toolbar.append(speed, mute, seedLabel);
 
   let renderer: Renderer | null = null;
+  const landscape = window.matchMedia('(orientation: landscape) and (max-height: 520px)');
+  const SIDE_W = 300;
   const fit = (): void => {
     const cs = getComputedStyle(app);
-    let used = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-    let visible = 0;
-    for (const child of Array.from(app.children)) {
-      if (getComputedStyle(child).display === 'none') continue;
-      visible++;
-      if (child !== canvas) used += (child as HTMLElement).offsetHeight;
+    const padH = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+    const padV = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    let availW: number;
+    let availH: number;
+    if (landscape.matches) {
+      availH = window.innerHeight - padV - 8;
+      availW = window.innerWidth - padH - SIDE_W - (parseFloat(cs.columnGap) || 12) - 16;
+    } else {
+      const gap = parseFloat(cs.rowGap) || 0;
+      availH = window.innerHeight - padV - side.offsetHeight - gap - 8;
+      availW = window.innerWidth - padH;
     }
-    used += (parseFloat(cs.rowGap) || 0) * Math.max(0, visible - 1);
-    const avail = window.innerHeight - used - 8;
-    const raw = Math.min((window.innerWidth - 32) / PIXEL_W, avail / PIXEL_H);
+    const raw = Math.min(availW / PIXEL_W, availH / PIXEL_H);
     const m = Math.floor(raw) >= 2 ? Math.floor(raw) : Math.max(1, raw);
     canvas.style.width = `${PIXEL_W * m}px`;
     canvas.style.height = `${PIXEL_H * m}px`;
   };
+  landscape.addEventListener('change', fit);
   window.addEventListener('resize', fit);
   window.addEventListener('orientationchange', fit);
   const ro = new ResizeObserver(fit);
-  ro.observe(buttons);
-  ro.observe(toolbar);
+  ro.observe(side);
   const loop = (): void => {
     renderer?.frame();
     requestAnimationFrame(loop);
