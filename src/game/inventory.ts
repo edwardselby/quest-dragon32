@@ -300,6 +300,7 @@ export async function use(g: G): Promise<void> {
       }
       case 5350:
         await pause(g, 10005);
+        deathCheck(g); // FIX(B7): after the trap message has been shown (was: none until 1000)
         clearStatus(g);
         sc.printAt(s.PL, 'BETTER LEAVE NOW!');
         await pause(g, 10005);
@@ -312,8 +313,7 @@ export async function use(g: G): Promise<void> {
         // 5400
         clearStatus(g);
         sc.printAt(s.PL, "IT'S A TRAP!", s.J, 'MEN ARE KILLED');
-        s.M = s.M - s.J;
-        deathCheck(g); // FIX(B7): death check before stepping off (was: none until 1000)
+        s.M = s.M - s.J; // FIX(B7): death check happens at 5350, once this message has been seen
         pc = 5350;
         break;
       default:
