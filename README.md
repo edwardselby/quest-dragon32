@@ -1,21 +1,78 @@
-# Quest (Dragon 32) — Dragon Data, 1982
+# Quest (Dragon 32) in the browser
 
-Text/strategy adventure by R. J. Retelle / Aardvark Technical Services, licensed to
-Dragon Data Ltd (catalogue A0502). Copyright string in the program says 1981.
+A browser port of *Quest*, the 1981 Dragon 32 BASIC adventure by R. J. Retelle / Aardvark
+Technical Services, published by Dragon Data (catalogue A0502). The game logic is a line-by-line
+TypeScript port of the BASIC recovered from the original tape; it draws onto a 32x16 VDG-style
+text screen rendered to a canvas. Plain TypeScript + Vite + Vitest, no framework.
 
-## Layout
+## Run
 
-- `DragonData/Quest_1982_DragonData_cas/Quest (1981)(Dragon Data).zip` — TOSEC cassette image,
-  from the archive.org mirror `netmanyagi_dragon-data-dragon` of the "Dragon Data Dragon - Games - [CAS]"
-  TOSEC set. The `extracted/` folder holds the unzipped `.cas` (12053 bytes).
-  sha256 of the .cas: ee6e8a0b44e1e349034f1a5e5fc2dc2358d12041c650d856d883c913c49a3cee
-- `DragonData/docs/` — manual scans (6 pages), tape inlay photo and 4 screenshots from
+```
+npm install
+npm run dev      # dev server (Vite)
+npm run build    # type-check and production build
+npm test         # unit tests
+```
+
+## Controls
+
+- Keyboard: letters, digits, Enter, Backspace and Space, exactly as the game asks for them.
+  Arrow keys move N/S/E/W whenever the game is asking for a direction.
+- On-screen buttons under the canvas follow whatever the game is asking for (directions,
+  number pad, Y/N, Enter and so on), so it plays on a phone.
+- When a game ends (dead or won) a PLAY AGAIN button appears; Enter works too.
+
+## Toolbar
+
+- **Snappy / Classic**: Snappy (default) runs delays and sounds 4x faster than the Dragon;
+  Classic uses the original timing. Remembered in `localStorage`.
+- **Sound on / Muted**: remembered in `localStorage`.
+- **seed N**: the random seed of the current game.
+
+## URL parameters
+
+- `?seed=12345` replays the same game (same dice, same map). PLAY AGAIN keeps the seed. Must be
+  a whole number from 0 to 4294967295; anything else is ignored and a random seed is used.
+- `?demo` shows the renderer/keyboard demo screen instead of the game.
+
+## Original material and notes
+
+- `DragonData/` holds the original tape image, manual scans and the recovered listing
+  (`DragonData/source/QUEST.bas`). Never edited.
+- `docs/porting-notes.md` is the port spec, including the table of deliberate bug fixes.
+
+## Manual playtest checklist
+
+1. Load the page: title screen shows; any key (or button) continues.
+2. Set-up prompts accept input; the map appears.
+3. Move N, S, E and W with keys and with arrow keys; the player block moves.
+4. Walk into a river without a boat: refused with a message.
+5. Open the inventory (I) and leave it again.
+6. Enter a city: buy an item, then sell one; gold changes correctly.
+7. Reach a castle holding the key: entry works; without it, it does not.
+8. Trigger an encounter: try attack, run, and a friendly meeting.
+9. Reach the tower and play through to the end.
+10. Die (or win): PLAY AGAIN appears; click it and Enter both start a fresh game.
+11. Reload with `?seed=42` twice: the map is identical.
+12. Toggle Snappy/Classic and Mute; reload and confirm they stick.
+13. At 360 px width: no horizontal scroll, buttons wrap, all targets are easy to tap.
+
+## Provenance
+
+Text/strategy adventure by R. J. Retelle / Aardvark Technical Services, licensed to Dragon Data
+Ltd (catalogue A0502). The copyright string in the program says 1981.
+
+- `DragonData/Quest_1982_DragonData_cas/Quest (1981)(Dragon Data).zip`: TOSEC cassette image,
+  from the archive.org mirror `netmanyagi_dragon-data-dragon` of the "Dragon Data Dragon - Games -
+  [CAS]" TOSEC set. The `extracted/` folder holds the unzipped `.cas` (12053 bytes).
+  sha256 of the .cas: `ee6e8a0b44e1e349034f1a5e5fc2dc2358d12041c650d856d883c913c49a3cee`
+- `DragonData/docs/`: manual scans (6 pages), tape inlay photo and 4 screenshots from
   https://archive.worldofdragon.org/index.php?title=Quest
-- `DragonData/source/QUEST.bas` — the BASIC program detokenised from the tape (233 lines).
-  No published listing of this game exists; this was recovered from the tokenised BASIC on the tape.
-- `tools/cas2bas.py` — the Dragon .cas parser / BASIC detokeniser used to produce QUEST.bas.
-  The dump has bit-slips between blocks, so it scans bit by bit for sync bytes and accepts a
-  block only when its checksum validates. All 47 blocks validated.
+- `DragonData/source/QUEST.bas`: the BASIC program detokenised from the tape (233 lines). No
+  published listing of this game exists; this was recovered from the tokenised BASIC on the tape.
+- `tools/cas2bas.py`: the Dragon .cas parser / BASIC detokeniser used to produce QUEST.bas. The
+  dump has bit-slips between blocks, so it scans bit by bit for sync bytes and accepts a block
+  only when its checksum validates. All 47 blocks validated.
 
-The Dragon Archive's own download (`Quest (1982)(Dragon Data)[!].zip`) was returning HTTP 500
-on 2026-10-09; the TOSEC file is a different dump and has not been compared against it.
+The Dragon Archive's own download (`Quest (1982)(Dragon Data)[!].zip`) was returning HTTP 500 on
+2026-10-09; the TOSEC file is a different dump and has not been compared against it.

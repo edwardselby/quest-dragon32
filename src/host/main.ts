@@ -1,9 +1,12 @@
-// T2 owns this file (Wave 1), then T5. Entry point: builds the host and runs the game.
-// Until T5 wires the game, every URL shows the demo screen (?demo is the same).
+// Entry point: builds the host and runs the game (or the T2 demo screen with ?demo).
+import { Mulberry32 } from '../basic/rnd';
+import { VdgScreen } from '../basic/screen';
+import { Quest } from '../game/quest';
 import { BrowserIo } from './browser-io';
 import { buildDemoScreen } from './demo';
 import { mapKey } from './keys';
 import { PIXEL_H, PIXEL_W, Renderer } from './renderer';
+import { parseSeed } from './seed';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -16,9 +19,131 @@ function printable(k: string): string {
   return k === '\r' ? 'ENTER' : k === '\b' ? 'BACKSPACE' : k === ' ' ? 'SPACE' : k;
 }
 
+function load(key: string, dflt: string): string {
+  try {
+    return localStorage.getItem(key) ?? dflt;
+  } catch {
+    return dflt;
+  }
+}
+function save(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+function randomSeed(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0];
+}
+
+function startGame(app: HTMLElement): void {
+  const canvas = el('canvas', 'screen');
+  const buttons = el('div', 'buttons');
+  const toolbar = el('div', 'toolbar');
+  const again = el('button', 'again', 'PLAY AGAIN');
+  again.hidden = true;
+  const error = el('div', 'error');
+  app.append(canvas, buttons, again, toolbar, error);
+
+  const io = new BrowserIo({ buttonsEl: buttons });
+  io.speed = load('quest.speed', 'snappy') === 'classic' ? 1 : 4;
+  io.beeper.muted = load('quest.muted', '0') === '1';
+
+  const speed = el('button', 'tool');
+  const mute = el('button', 'tool');
+  const seedLabel = el('span', 'seed');
+  const paint = (): void => {
+    speed.textContent = io.speed === 4 ? 'Snappy' : 'Classic';
+    mute.textContent = io.beeper.muted ? 'Muted' : 'Sound on';
+  };
+  speed.addEventListener('click', () => {
+    io.speed = io.speed === 4 ? 1 : 4;
+    save('quest.speed', io.speed === 4 ? 'snappy' : 'classic');
+    paint();
+    speed.blur();
+  });
+  mute.addEventListener('click', () => {
+    io.beeper.unlock();
+    io.beeper.muted = !io.beeper.muted;
+    save('quest.muted', io.beeper.muted ? '1' : '0');
+    paint();
+    mute.blur();
+  });
+  paint();
+  toolbar.append(speed, mute, seedLabel);
+
+  let renderer: Renderer | null = null;
+  const fit = (): void => {
+    const used = app.offsetHeight - canvas.offsetHeight;
+    const avail = window.innerHeight - used - 8;
+    const m = Math.max(1, Math.floor(Math.min((window.innerWidth - 32) / PIXEL_W, avail / PIXEL_H)));
+    canvas.style.width = `${PIXEL_W * m}px`;
+    canvas.style.height = `${PIXEL_H * m}px`;
+  };
+  window.addEventListener('resize', fit);
+  new ResizeObserver(fit).observe(buttons);
+  const loop = (): void => {
+    renderer?.frame();
+    requestAnimationFrame(loop);
+  };
+  loop();
+
+  window.addEventListener('keydown', (ev) => {
+    if (ev.ctrlKey || ev.metaKey) return;
+    const k = mapKey(ev, io.mode);
+    if (k === null) return;
+    ev.preventDefault();
+    io.beeper.unlock();
+    io.latch.put(k);
+  });
+
+  const fixed = parseSeed(location.search);
+  const play = async (): Promise<void> => {
+    const seed = fixed ?? randomSeed();
+    seedLabel.textContent = `seed ${seed}`;
+    again.hidden = true;
+    error.textContent = '';
+    io.latch.take();
+    const screen = new VdgScreen();
+    renderer = new Renderer(canvas, screen);
+    fit();
+    try {
+      await new Quest({ screen, io, rng: new Mulberry32(seed) }).run();
+    } catch (e) {
+      error.textContent = `Error: ${e instanceof Error ? e.message : String(e)}`;
+      console.error(e);
+    }
+    renderer.frame();
+    io.setInput({ kind: 'none' });
+    again.hidden = false;
+    fit();
+    await new Promise<void>((resolve) => {
+      const done = (): void => {
+        again.removeEventListener('click', done);
+        window.removeEventListener('keydown', onKey);
+        resolve();
+      };
+      const onKey = (ev: KeyboardEvent): void => {
+        if (ev.key === 'Enter' && !ev.ctrlKey && !ev.metaKey) done();
+      };
+      again.addEventListener('click', done);
+      window.addEventListener('keydown', onKey);
+    });
+  };
+  void (async () => {
+    for (;;) await play();
+  })();
+}
+
 function start(): void {
   const app = document.getElementById('app');
   if (!app) return;
+  if (!new URLSearchParams(location.search).has('demo')) {
+    startGame(app);
+    return;
+  }
   const canvas = el('canvas', 'screen');
   const buttons = el('div', 'buttons');
   const toolbar = el('div', 'toolbar');
