@@ -73,7 +73,10 @@ export interface GameEnv {
 }
 
 export interface GameResult {
-  outcome: 'dead' | 'won';
+  /** 'error': Classic mode reproduced a BASIC run-time error (the program stopped). */
+  outcome: 'dead' | 'won' | 'error';
+  /** Set when outcome is 'error': the Dragon's two-letter code and the line, e.g. RG / 5130. */
+  error?: { code: string; line: number };
   turns: number;
 }
 
