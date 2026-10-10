@@ -2,7 +2,7 @@
 import { SOUND_UNIT_MS } from '../contract';
 import type { InputMode, Io } from '../contract';
 import { Beeper } from './audio';
-import { buttonsFor, hotkeyLabel, type ButtonSpec } from './buttons';
+import { buttonsFor, legendFor, type ButtonSpec } from './buttons';
 import { KeyLatch } from './keys';
 
 export interface BrowserIoOptions {
@@ -12,6 +12,14 @@ export interface BrowserIoOptions {
   buttonsEl?: HTMLElement;
   /** Called with every key accepted from a button (for UIs that show it). */
   onButton?: (key: string) => void;
+}
+
+/** Adds/removes the `.down` class while a pointer holds the key (the keycap pressed look). */
+export function trackDown(b: HTMLElement): void {
+  const on = (): void => b.classList.add('down');
+  const off = (): void => b.classList.remove('down');
+  b.addEventListener('pointerdown', on);
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, off);
 }
 
 export class BrowserIo implements Io {
@@ -45,12 +53,24 @@ export class BrowserIo implements Io {
     if (!el) return;
     el.replaceChildren();
     const specs = buttonsFor(mode);
-    const make = (spec: ButtonSpec, cls?: string, label = spec.label): HTMLButtonElement => {
+    const make = (spec: ButtonSpec, cls?: string, dpad = false): HTMLButtonElement => {
       const b = document.createElement('button');
       b.type = 'button';
-      if (cls) b.className = cls;
-      b.textContent = hotkeyLabel(spec.key, label);
+      b.className = cls ? `cap ${cls}` : 'cap';
+      const { legend, sub } = legendFor(spec, dpad);
+      const l = document.createElement('span');
+      l.className = legend.length > 1 && legend !== '\u232B' ? 'legend word' : 'legend';
+      l.textContent = legend;
+      b.appendChild(l);
+      if (sub) {
+        const t = document.createElement('span');
+        t.className = 'sub';
+        t.textContent = sub;
+        b.appendChild(t);
+      }
+      b.setAttribute('aria-label', spec.key === '\b' ? 'BACKSPACE' : spec.label);
       b.dataset.key = spec.key;
+      trackDown(b);
       b.addEventListener('click', () => {
         this.beeper.unlock();
         this.latch.put(spec.key);
@@ -65,27 +85,26 @@ export class BrowserIo implements Io {
     };
     const keys = specs.map((x) => x.key);
     if (mode.kind === 'choice' && ['N', 'S', 'E', 'W'].every((k) => keys.includes(k))) {
-      const dirs: Record<string, { arrow: string; word: string; cell: string }> = {
-        N: { arrow: '\u2191', word: 'North', cell: 'n' },
-        W: { arrow: '\u2190', word: 'West', cell: 'w' },
-        S: { arrow: '\u2193', word: 'South', cell: 's' },
-        E: { arrow: '\u2192', word: 'East', cell: 'e' },
+      const dirs: Record<string, { word: string; cell: string }> = {
+        N: { word: 'North', cell: 'n' },
+        W: { word: 'West', cell: 'w' },
+        S: { word: 'South', cell: 's' },
+        E: { word: 'East', cell: 'e' },
       };
-      const side = div('side');
+      const actions = div('actions');
       const pad = div('dpad');
       for (const spec of specs) {
         const d = dirs[spec.key];
         if (d) {
-          const b = make(spec, `pad pad-${d.cell}`);
-          b.textContent = `${d.arrow}\n${spec.key}`;
+          const b = make(spec, `pad pad-${d.cell}`, true);
           b.setAttribute('aria-label', d.word);
           pad.appendChild(b);
         } else {
-          side.appendChild(make(spec, 'wide'));
+          actions.appendChild(make(spec, 'wide'));
         }
       }
       el.className = 'buttons layout-dpad';
-      el.append(side, pad);
+      el.append(actions, pad);
     } else if (mode.kind === 'number') {
       const byKey = new Map(specs.map((x) => [x.key, x]));
       const pad = div('keypad');
