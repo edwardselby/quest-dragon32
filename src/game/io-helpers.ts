@@ -1,22 +1,57 @@
 // T3 owns this file. Lines 2000, 2100, 10000-10010, 20000; the END exception.
 import type { InputMode } from '../contract';
 import { DELAY_MSG, DELAY_TICK } from '../contract';
-import { rnd } from '../basic/rnd';
+import { rnd, rndNegative } from '../basic/rnd';
 import { val } from '../basic/num';
 import { CHOICE, NUMBER } from './data';
 import type { G } from './state';
 
 /** Thrown by END (5900, 9500); caught by Quest.run(). */
 export class GameEnd extends Error {
-  constructor(public readonly outcome: 'dead' | 'won') {
+  constructor(public readonly outcome: 'dead' | 'won' | 'error') {
     super(`game over: ${outcome}`);
     this.name = 'GameEnd';
   }
 }
 
-/** RND(x) on the game's random source. */
+/** A Dragon BASIC run-time error (Classic mode): the program stops, as the ROM stops it. */
+export class BasicError extends GameEnd {
+  constructor(
+    public readonly code: string,
+    public readonly line: number,
+  ) {
+    super('error');
+    this.message = `?${code} ERROR IN ${line}`;
+    this.name = 'BasicError';
+  }
+}
+
+/** What the ROM prints for a run-time error (CR, ?XX ERROR IN n, CR, OK, CR), then stop. */
+export function basicError(g: G, code: string, line: number): never {
+  const sc = g.env.screen;
+  sc.newline();
+  sc.print(`?${code} ERROR IN ${line}`);
+  sc.newline();
+  sc.print('OK');
+  sc.newline();
+  throw new BasicError(code, line);
+}
+
+/**
+ * An array subscript into O(17,6) that came from a typed number. Colour BASIC truncates the
+ * fraction, rejects a negative subscript with ?FC ERROR and one past the DIM with ?BS ERROR.
+ * Row 0 is valid (all zeros).
+ */
+export function sub(g: G, i: number, line: number): number {
+  const t = Math.trunc(i);
+  if (t < 0 || !Number.isFinite(t)) basicError(g, 'FC', line);
+  if (t > 17) basicError(g, 'BS', line);
+  return t === 0 ? 0 : t; // no -0
+}
+
+/** RND(x) on the game's random source. x < 0 only happens in Classic mode (B7). */
 export function R(g: G, x: number): number {
-  return rnd(x, g.env.rng);
+  return x < 0 ? rndNegative(x, g.env.rng) : rnd(x, g.env.rng);
 }
 
 /** An `A$=INKEY$:IF A$="" THEN loop` wait, after telling the host what to offer. */
@@ -55,13 +90,23 @@ export async function inputNumber(g: G): Promise<number> {
       // 2110
       s.B$ = await waitFor(g, NUMBER);
       if (s.B$.charCodeAt(0) === 13) {
-        s.Q = val(s.A$);
+        const v = val(s.A$);
+        // Classic: VAL of a typed number past the Dragon's range (about 1.7E+38) is ?OV ERROR.
+        if (!g.fixed && !(Math.abs(v) < 1.70141183e38)) basicError(g, 'OV', 2110);
+        s.Q = v;
         return s.Q;
       }
       // 2120
       if (s.B$.charCodeAt(0) === 8) break;
       // 2130  FIX(B8): only digits, at most 5 of them (was: any key, any length)
-      if (s.B$ >= '0' && s.B$ <= '9' && s.B$.length === 1 && s.A$.length < 5) {
+      if (g.fixed) {
+        if (s.B$ >= '0' && s.B$ <= '9' && s.B$.length === 1 && s.A$.length < 5) {
+          s.A$ = s.A$ + s.B$;
+          sc.printAt(s.PL, s.A$);
+        }
+      } else {
+        // 2130  IFB$<>""THENA$=A$+B$:PRINT@PL,A$;  (every key; strings stop at 255: ?LS ERROR)
+        if (s.A$.length + s.B$.length > 255) basicError(g, 'LS', 2130);
         s.A$ = s.A$ + s.B$;
         sc.printAt(s.PL, s.A$);
       }

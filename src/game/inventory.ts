@@ -4,29 +4,29 @@ import { tab } from '../contract';
 import { digits } from '../basic/num';
 import { battle } from './battle';
 import { D$, O$, SEARCH_MODE, YESNO } from './data';
-import { clearStatus, deathCheck, inputNumber, pause, R, waitFor } from './io-helpers';
+import { basicError, clearStatus, deathCheck, inputNumber, pause, R, sub, waitFor } from './io-helpers';
 import { drawMap, stepOff } from './map';
 import type { G } from './state';
 
 /**
  * GOSUB 3000 (full inventory screen and drop dialogue), GOSUB 3010 (list only, from
  * USE with Q=3) or GOSUB 3030 (totals; with F1=1 it computes TW and WV and returns).
+ * Tests may also enter at 3090 (DROP ANYTHING?).
  */
-export async function inventory(g: G, entry: 3000 | 3010 | 3030 = 3000): Promise<void> {
+export async function inventory(g: G, entry: 3000 | 3010 | 3030 | 3090 = 3000): Promise<void> {
   const s = g.s;
   const sc = g.env.screen;
   let pc: number = entry;
+  let titled = false; // the list header came from 3000 (with the title) rather than 3010
   for (;;) {
     switch (pc) {
       case 3000:
         sc.cls(0);
-        sc.print(tab(11), 'INVENTORY');
-        sc.newline();
-        sc.newline();
+        titled = true;
+        listHeader(g, true);
       // falls through
       case 3010:
-        sc.print('ITEM         QUANTITY  WT. TOTAL');
-        sc.newline();
+        if (pc === 3010) listHeader(g, false);
         s.F1 = 0;
         s.ZL = 0;
       // falls through
@@ -45,6 +45,12 @@ export async function inventory(g: G, entry: 3000 | 3010 | 3030 = 3000): Promise
             if (s.ZL === 7) {
               await pressEnter(g, 8904);
               s.ZL = 0;
+              // FIX(B22): a clean screen and the header again for the next page
+              // (was: the 16-row screen scrolls and the header goes off the top)
+              if (g.fixed) {
+                sc.cls(0);
+                listHeader(g, titled);
+              }
             }
           }
           // 3050
@@ -90,7 +96,7 @@ export async function inventory(g: G, entry: 3000 | 3010 | 3030 = 3000): Promise
           if (!(s.Q > 17)) break;
         }
         s.I = s.Q;
-        s.QT = s.O[s.I][1];
+        s.QT = s.O[sub(g, s.I, 3110)][1];
         if (s.QT === 0) {
           clearStatus(g);
           sc.printAt(s.PL, s.E$);
@@ -110,7 +116,7 @@ export async function inventory(g: G, entry: 3000 | 3010 | 3030 = 3000): Promise
           break;
         }
         // 3160
-        s.O[s.I][1] = s.QT - s.Q;
+        s.O[sub(g, s.I, 3160)][1] = s.QT - s.Q;
         s.Q = 1;
         pc = 3000;
         break;
@@ -119,6 +125,20 @@ export async function inventory(g: G, entry: 3000 | 3010 | 3030 = 3000): Promise
         throw new Error(`inventory: no line ${pc}`);
     }
   }
+}
+
+/** 3000 (title and blank row, when titled) and 3010 (the column header). */
+function listHeader(g: G, titled: boolean): void {
+  const sc = g.env.screen;
+  if (titled) {
+    // 3000
+    sc.print(tab(11), 'INVENTORY');
+    sc.newline();
+    sc.newline();
+  }
+  // 3010
+  sc.print('ITEM         QUANTITY  WT. TOTAL');
+  sc.newline();
 }
 
 /** 3180-3185: one inventory row for item I (J = qty, K = weight). */
@@ -181,8 +201,8 @@ export async function use(g: G): Promise<void> {
           pc = 5000;
           break;
         }
-        s.I = s.Q;
-        s.P = s.O[s.I][1];
+        s.I = s.Q; // I keeps any fraction; O(I,1) truncates it (5020/5030 compare the raw I)
+        s.P = s.O[sub(g, s.I, 5000)][1];
         if (s.P === 0) {
           clearStatus(g);
           sc.printAt(s.PL, s.E$);
@@ -202,7 +222,7 @@ export async function use(g: G): Promise<void> {
         }
         // 5040
         clearStatus(g);
-        sc.printAt(s.PL, O$[s.I], ' - NO EFFECT');
+        sc.printAt(s.PL, O$[sub(g, s.I, 5040)], ' - NO EFFECT');
         await pause(g, 10005);
         pc = 5041;
         break;
@@ -221,6 +241,27 @@ export async function use(g: G): Promise<void> {
         // 5060
         drawMap(g);
         return;
+      case 5100:
+        await search(g, true);
+        return;
+      default:
+        throw new Error(`use: no line ${pc}`);
+    }
+  }
+}
+
+/**
+ * 5100-5400: inside a site (search, chest, trap, ambush). viaGosub is true when it is
+ * reached from USE (GOSUB 5000 at 1020), false when 7930 GOTOs 5100 from the main loop
+ * (Classic B4, stale SF): then leaving at 5130 is ?RG ERROR. In Fixed mode a GOTO entry
+ * (only after a Classic-to-Fixed flip) just returns to the caller.
+ */
+export async function search(g: G, viaGosub: boolean): Promise<void> {
+  const s = g.s;
+  const sc = g.env.screen;
+  let pc = 5100;
+  for (;;) {
+    switch (pc) {
       case 5100:
         drawMap(g);
         clearStatus(g);
@@ -244,6 +285,9 @@ export async function use(g: G): Promise<void> {
         break;
       case 5130:
         stepOff(g);
+        // 5130 GOSUB3500:RETURN. Reached by GOTO (7930 with a stale SF, Classic B4) there is
+        // no GOSUB to return to: ?RG ERROR IN 5130.
+        if (!viaGosub && !g.fixed) basicError(g, 'RG', 5130);
         return;
       case 5210: {
         s.SF = 0;
@@ -253,8 +297,8 @@ export async function use(g: G): Promise<void> {
           s.Z = 9;
           const next = await battle(g, 7300);
           if (next !== 5100) {
-            // Only reachable without FIX(B4): 7930 GOTO 1330 from inside this GOSUB.
-            throw new Error(`USE: battle returned to ${next} inside GOSUB 5000`);
+            // Unreachable: SF=Z is non-zero here, so 7930 always GOTOs 5100.
+            throw new Error(`search: battle returned to ${next} with SF set`);
           }
           pc = 5100;
           break;
@@ -300,7 +344,9 @@ export async function use(g: G): Promise<void> {
       }
       case 5350:
         await pause(g, 10005);
-        deathCheck(g); // FIX(B7): after the trap message has been shown (was: none until 1000)
+        // FIX(B7): after the trap message has been shown (was: none until 1000)
+        // Classic: 5350 GOSUB10005:GOSUB10010:... -- no death check; M may be <= 0
+        if (g.fixed) deathCheck(g);
         clearStatus(g);
         sc.printAt(s.PL, 'BETTER LEAVE NOW!');
         await pause(g, 10005);
@@ -313,11 +359,11 @@ export async function use(g: G): Promise<void> {
         // 5400
         clearStatus(g);
         sc.printAt(s.PL, "IT'S A TRAP!", s.J, 'MEN ARE KILLED');
-        s.M = s.M - s.J; // FIX(B7): death check happens at 5350, once this message has been seen
+        s.M = s.M - s.J; // FIX(B7): death check at 5350 in Fixed mode, once this message has been seen
         pc = 5350;
         break;
       default:
-        throw new Error(`use: no line ${pc}`);
+        throw new Error(`search: no line ${pc}`);
     }
   }
 }
@@ -335,6 +381,7 @@ async function rope(g: G): Promise<void> {
     s.DF = 0;
   } else {
     sc.printAt(s.PL, 'YOU SAVED THEM'); // FIX(B9): trailing ';' added (was: CR scrolls the map)
+    if (!g.fixed) sc.newline(); // Classic: 5600 ...PRINT@PL,"YOU SAVED THEM":GOSUB10005 (no ';')
     await pause(g, 10005);
     s.DF = 0;
     s.M = s.M + 2;
@@ -365,15 +412,16 @@ export async function sell(g: G): Promise<void> {
           break;
         }
         s.I = s.Q;
-        if (s.O[s.I][1] === 0) {
+        if (s.O[sub(g, s.I, 8710)][1] === 0) {
           sc.printAt(s.PL, s.E$); // FIX(B9): trailing ';' added (was: CR scrolls the inventory)
+          if (!g.fixed) sc.newline(); // Classic: 8710 ...PRINT@PL,E$:GOSUB10005 (no ';')
           await pause(g, 10005);
           pc = 8700;
           break;
         }
-        s.V = Math.floor(s.O[s.I][3] / (R(g, 3) + 2));
+        s.V = Math.floor(s.O[sub(g, s.I, 8710)][3] / (R(g, 3) + 2));
         s.OL = 5 + R(g, 5) - 10 * (s.V > 80 ? -1 : 0);
-        s.HB = s.O[s.I][3] + 1;
+        s.HB = s.O[sub(g, s.I, 8710)][3] + 1;
         s.HC = 0;
       // falls through
       case 8720:
@@ -410,7 +458,9 @@ export async function sell(g: G): Promise<void> {
         if (s.ZZ < 1) s.ZZ = 1;
         // 8760
         s.V = s.V + s.ZZ;
-        if (s.V > s.J) s.V = s.J; // FIX(B10): the raised offer never exceeds your ask
+        // FIX(B10): the raised offer never exceeds your ask
+        // Classic: 8760 V=V+ZZ:IFV<J THEN8720 -- V may pass J and you are paid V
+        if (g.fixed && s.V > s.J) s.V = s.J;
         if (s.V < s.J) {
           pc = 8720;
           break;
@@ -422,7 +472,7 @@ export async function sell(g: G): Promise<void> {
         sc.printAt(s.PL, s.H$);
         await pause(g, 10005);
         await inputNumber(g);
-        if (s.Q > s.O[s.I][1]) {
+        if (s.Q > s.O[sub(g, s.I, 8800)][1]) {
           sc.printAt(s.PL, s.M$);
           await pause(g, 10005);
           pc = 8800;
@@ -430,7 +480,7 @@ export async function sell(g: G): Promise<void> {
         }
         // 8810
         s.O[17][1] = s.O[17][1] + s.V * s.Q;
-        s.O[s.I][1] = s.O[s.I][1] - s.Q;
+        s.O[sub(g, s.I, 8810)][1] = s.O[sub(g, s.I, 8810)][1] - s.Q;
         return;
       default:
         throw new Error(`sell: no line ${pc}`);

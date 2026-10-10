@@ -79,7 +79,7 @@ variable reuse.
 
 ## 3. Dragon BASIC semantics to replicate
 
-1. **RND(x).** x=0 → float in [0,1). x>0 → `INT(r × INT(x)) + 1`; because INT is taken first, **0<x<1 returns 1**, and RND(12.5) gives 1..12. x<0 reseeds (unreachable after B7). Fractional/zero arguments at 1080, 6040, 7310, 7500 (M/10, M/20, BM/10, BM/20), 8990, and 8280 when the item is 0.
+1. **RND(x).** x=0 → float in [0,1). x>0 → `INT(r × INT(x)) + 1`; because INT is taken first, **0<x<1 returns 1**, and RND(12.5) gives 1..12. x<0 reseeds; only Classic mode reaches it (B7), see §6. Fractional/zero arguments at 1080, 6040, 7310, 7500 (M/10, M/20, BM/10, BM/20), 8990, and 8280 when the item is 0.
 2. **Booleans are −1/0** and used arithmetically: 7330, 7500, 8280, 8710. AND/OR are bitwise (5260 ORs a key count with a comparison). Any non-zero IF is true: 1000, 1300, 1305, 1319, 3058, 7340, 7490, 7930, 7950.
 3. **AND/OR don't short-circuit; nested `IF … THEN IF` does.** RND is always called at 5260, 7110, 7505, 7800; only when the outer test passes at 95, 1300, 1305, 1360.
 4. **INT floors** (`Math.floor`): 7310, 7500, 7920, 8300, 8330, 8610, 8710, 8750. Write `x*.01` as `x/100`.
@@ -102,7 +102,7 @@ variable reuse.
 
 ## 4. Bugs in the original
 
-Fixes are always on. Each fix carries `// FIX(Bn)` in the code, a regression test, and is listed here.
+Fixes apply in **Fixed** mode (the default) and are off in **Classic** mode (§6). Each fix carries `// FIX(Bn)` in the code, an `if (g.fixed)` with the listing's behaviour in the other branch, a regression test for each mode (`test/game/unit/fixes.test.ts`, `classic.test.ts`), and is listed here.
 
 | ID | Lines | Bug | Action |
 |---|---|---|---|
@@ -116,6 +116,7 @@ Fixes are always on. Each fix carries `// FIX(Bn)` in the code, a regression tes
 | B8 | 2100 | Any characters accepted; negatives create items and gold; long input scrolls | Fix: digits only, max 5. *Fixed:* 2130 in `inputNumber()` appends only `0-9` while LEN(A$)<5; other keys are ignored (Enter and backspace unchanged). |
 | B9 | 5600/8710 | Missing `;` scrolls the map / inventory | Fix: add `;`. Leave 5900 and 9500. *Fixed:* no `newline()` after 5600 "YOU SAVED THEM" and 8710 E$. |
 | B10 | 8760 | Selling: the raised offer can exceed your ask and you get the higher amount | Fix: cap V at J. *Fixed:* 8760 `IF V>J THEN V=J` after `V=V+ZZ`. |
+| B22 | 3040/8020 | Paged lists: after PRESS ENTER the 16-row screen scrolls on, the list header goes off the top and the totals and prompts land among old rows | Fix: clean page. *Fixed:* after each page pause, `CLS(0)` and the header again before the next page: inventory `TAB(11)"INVENTORY"`, blank, column header (only the column header when the list came from USE at 3010); market column header, blank. |
 | B11 | 8740 | OL never decreases while selling; `OL=0` never fires | Keep |
 | B12 | 1150 | FOR without NEXT | Keep (three sounds) |
 | B13 | 9000 | Every redraw re-randomises swamp and mountain cells; S1 goes stale | Keep; do not "fix" in the renderer |
@@ -144,3 +145,33 @@ Not a bug: 3500 (`B=B-1`, maybe `+2`) never clamps, but it only runs while stand
   the player, give items, put a band next door), `drawMap()`, `await loop(1000)` until it
   throws `ScriptExhausted` or returns a `GameResult`; assert on state, `screen.rowText()`,
   `screen.peek()`. Prefer injecting state and forcing rolls over hunting seeds.
+
+## 6. Classic mode
+
+The toolbar's **Classic / Fixed** toggle sets `Quest.fixed` (every fix site reads it when it
+runs, so a flip takes effect at once; a resumed save uses the current toggle) and the host
+timing (Classic 1x, Fixed 2x; the game does not know). Classic is the listing, bugs and all.
+Where the 1981 program would stop with a BASIC run-time error, `basicError()` prints what
+the ROM prints (CR, `?XX ERROR IN n`, CR, `OK`, CR) and throws `BasicError` (a `GameEnd`);
+`run()`/`loop()` resolve `{ outcome: 'error', error: { code, line } }`.
+
+- **?RG ERROR IN 5130 (B4).** After a search ambush SF stays set; a later encounter entered
+  by GOTO (1084 -> 7000, or the tower) reaches 7930, GOTOs 5100, and leaving the site RETURNs
+  with no GOSUB. `search(g, viaGosub)` takes the entry kind; the main loop's 5100 runs it with
+  `false`. In Fixed mode that entry only happens after a Classic-to-Fixed flip with a stale
+  SF: the site visit runs once and the game goes on at 1000.
+- **?FC / ?BS ERROR (B8).** Classic `inputNumber` appends every key (2130) and returns `VAL(A$)`,
+  so a typed number can be negative or fractional. `sub(g, i, line)` truncates the subscript
+  and raises ?FC for a negative one and ?BS past 17, at the first line that subscripts the typed number: 3110
+  (drop), 5000 (USE), 8280 (buy), 8710 (sell). Row 0 is valid. Negative quantities at
+  3140/8400/8800 pass the checks and add items or gold: kept. The browser keyboard has no
+  `-` or `.`, so in practice only tests (and the fuzz) type them.
+- **?LS ERROR IN 2130 / ?OV ERROR IN 2110 (B8).** A$ longer than 255 characters, or a VAL
+  beyond about 1.7E+38.
+- **RND of a negative (B7).** With M <= 0 the game runs on to 1000, and an encounter on the way
+  does `RND(M+M/4)`. `R()` sends x < 0 to `rndNegative()`, which reseeds a `Mulberry32` from
+  `INT(x)` and returns `INT(r*INT(x))+1`. The Dragon's exact reseeding is not reproduced; only
+  that the program keeps running. (`rnd()` itself still throws for x < 0.)
+- **B outside 1..32 (B5).** With Z kept, USE with the key away from a site and 3500 can step
+  to B=0 or B=33. In row 1 that puts N below the screen; the port ignores a POKE there and
+  PEEKs 0 (`poke`/`peek` in map.ts) where the Dragon would touch the RAM below 1024.

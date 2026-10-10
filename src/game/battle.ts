@@ -42,8 +42,9 @@ export async function tower(g: G): Promise<number> {
     s.A$ = 'LA';
     await getChoice(g);
   } while (s.Q === 0);
-  if (s.Q === 2) {
-    // FIX(B1): was IF2THEN6050 (always true: L attacked too)
+  // FIX(B1): was IF2THEN6050 (always true: L attacked too)
+  // Classic: 6030 ...:ELSEIF2THEN6050 -- any key attacks
+  if (g.fixed ? s.Q === 2 : true) {
     // 6050
     s.FA = 1;
     s.BM = R(g, 40) + 160;
@@ -149,8 +150,11 @@ export async function battle(g: G, entry: number): Promise<5100 | 1330> {
         s.B$ = 'THEY';
         if (s.SU === 1) s.B$ = 'YOU';
         // FIX(B2): print for either side (was: only inside IF SU=1, so "THEY" never printed)
-        sc.printAt(s.PL, s.B$, ' WERE SURPRISED!');
-        await pause(g, 10000);
+        // Classic: 7450 IFSU=1THENB$="YOU":PRINT@PL,B$;" WERE SURPRISED!";:GOSUB10000
+        if (g.fixed || s.SU === 1) {
+          sc.printAt(s.PL, s.B$, ' WERE SURPRISED!');
+          await pause(g, 10000);
+        }
         pc = 7470;
         break;
       case 7470:
@@ -223,7 +227,8 @@ export async function battle(g: G, entry: number): Promise<5100 | 1330> {
         break;
       case 7800:
         // FIX(B3): compare speed with the band's speed BS (was: SP>B, the player's column)
-        if (b(s.SP > s.BS) | b(R(g, 100) > 90) | b(s.FA === 1)) {
+        // Classic: 7800 IFSP>B OR RND(100)>90ORFA=1THEN...
+        if (b(s.SP > (g.fixed ? s.BS : s.B)) | b(R(g, 100) > 90) | b(s.FA === 1)) {
           clearStatus(g);
           sc.printAt(s.PL, 'YOU GOT AWAY!');
           await pause(g, 10000);
@@ -303,7 +308,9 @@ export async function battle(g: G, entry: number): Promise<5100 | 1330> {
         await getChoice(g);
         if (s.SF) {
           s.Z = s.SF;
-          s.SF = 0; // FIX(B4): clear SF once used (was: stale SF sent later encounters into the site)
+          // FIX(B4): clear SF once used (was: stale SF sent later encounters into the site)
+          // Classic: 7930 IFSF THENZ=SF:GOTO5100  (SF stays set; see search() for the ?RG ERROR)
+          if (g.fixed) s.SF = 0;
           return 5100;
         }
         drawMap(g);

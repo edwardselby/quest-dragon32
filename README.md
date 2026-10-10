@@ -27,7 +27,7 @@ so it needs the server or hosting to be reachable).
   the other actions at the main prompt, a phone-style keypad for numbers, and a centred row
   for Y/N, Enter and other choices, so it plays on a phone. The canvas scales to fill the
   window (whole-number scale when it can, fractional on small screens).
-- When a game ends (dead or won) a PLAY AGAIN button appears; Enter works too.
+- When a game ends (dead, won, or a Classic BASIC error) a PLAY AGAIN button appears; Enter works too.
 
 ## Saving
 
@@ -37,13 +37,21 @@ so it needs the server or hosting to be reachable).
   NEW GAME discards the save.
 - Nothing inside a turn is saved: a refresh mid-battle, mid-market or mid-search goes back to
   the start of that turn.
-- The save is deleted when the game ends (dead or won). With `?seed=` and a save, RESUME
+- The save is deleted when the game ends (dead, won or error). With `?seed=` and a save, RESUME
   continues the saved game and NEW GAME uses the URL seed.
 
 ## Toolbar
 
-- **Classic / Snappy (2x)**: Classic (default) uses the original Dragon timing; Snappy runs
-  delays and sounds 2x faster. Remembered in `localStorage`.
+- **Fixed / Classic**: one toggle for the rules and the timing, remembered in `localStorage`
+  (`quest.mode`). It takes effect at once, in the running game too.
+
+  **Fixed** (default) plays with every bug fix listed in `docs/porting-notes.md` §4 (you can
+  leave the Morlock's tower, USE never moves you, number entry takes digits only, paged lists
+  start on a clean screen, and so on), with delays and sounds at 2x speed.
+
+  **Classic** is the 1981 program exactly, bugs and all, at the original Dragon timing. It can
+  end with a real 1981 BASIC error such as `?RG ERROR IN 5130`, printed the way the Dragon
+  printed it; PLAY AGAIN then starts a new game.
 - **Sound on / Muted**: remembered in `localStorage`.
 - **seed N**: the random seed of the current game.
 
@@ -72,7 +80,7 @@ so it needs the server or hosting to be reachable).
 9. Reach the tower and play through to the end.
 10. Die (or win): PLAY AGAIN appears; click it and Enter both start a fresh game.
 11. Reload with `?seed=42` twice: the map is identical.
-12. Toggle Snappy/Classic and Mute; reload and confirm they stick.
+12. Toggle Fixed/Classic and Mute; reload and confirm they stick.
 13. At 360 px width: no horizontal scroll, buttons wrap, all targets are easy to tap.
 14. Move a few turns, refresh, press RESUME: the map, position, men and inventory are as
     they were. Refresh again and press NEW GAME: a fresh game starts.
@@ -80,6 +88,7 @@ so it needs the server or hosting to be reachable).
 16. Landscape phone (e.g. 740x360): canvas and buttons side by side, nothing scrolls.
 17. Add to home screen and open it: standalone, no browser chrome.
 18. Sound plays after the first tap (iOS Safari included).
+19. Toggle Classic, walk to the tower and press L at ATTACK OR LEAVE?: it attacks (B1); toggle back to Fixed.
 
 ## Provenance
 

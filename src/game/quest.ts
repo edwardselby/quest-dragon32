@@ -3,14 +3,16 @@ import type { GameEnv, GameResult } from '../contract';
 import { val } from '../basic/num';
 import { battle, tower } from './battle';
 import { D$, MSG, O_DATA } from './data';
-import { clearStatus, deathCheck, GameEnd, getChoice, pause, R } from './io-helpers';
-import { inventory, use } from './inventory';
+import { BasicError, clearStatus, deathCheck, GameEnd, getChoice, pause, R } from './io-helpers';
+import { inventory, search, use } from './inventory';
 import { city } from './market';
-import { drawMap, drawPlayerAndSites, generateWorld, speed } from './map';
+import { drawMap, drawPlayerAndSites, generateWorld, peek, poke, speed } from './map';
 import { newState, type G, type GameState } from './state';
 
 export class Quest implements G {
   s: GameState = newState();
+  /** Fixed (default): every FIX(Bn) applied. Classic (false): the 1981 listing, bugs and all. */
+  fixed = true;
   /** Called at the top of every WHAT NOW SIRE? prompt (1008). */
   onCheckpoint?: () => void; // save system (T7)
 
@@ -125,8 +127,7 @@ export class Quest implements G {
     try {
       for (;;) pc = await this.step(pc);
     } catch (e) {
-      if (e instanceof GameEnd) return { outcome: e.outcome, turns: this.s.EG };
-      throw e;
+      return this.ended(e);
     }
   }
 
@@ -137,9 +138,15 @@ export class Quest implements G {
       await this.init();
       return await this.loop(1000);
     } catch (e) {
-      if (e instanceof GameEnd) return { outcome: e.outcome, turns: this.s.EG };
-      throw e;
+      return this.ended(e);
     }
+  }
+
+  /** END (GameEnd) or a Classic BASIC error (BasicError) as a GameResult; anything else rethrown. */
+  private ended(e: unknown): GameResult {
+    if (e instanceof BasicError) return { outcome: 'error', error: { code: e.code, line: e.line }, turns: this.s.EG };
+    if (e instanceof GameEnd) return { outcome: e.outcome, turns: this.s.EG };
+    throw e;
   }
 
   /** Runs from label pc to the next GOTO into the main loop; returns its target. */
@@ -175,9 +182,12 @@ export class Quest implements G {
         while (s.Q === 0);
         // 1020  FIX(B6): the command lives in its own variable; USE/inventory may change Q
         // (was: Q left as an item number moved you N/S/E/W at 1030-1066)
-        const cmd = s.Q;
+        let cmd = s.Q;
         if (cmd === 1) await inventory(this, 3000);
         else if (cmd === 2) await use(this);
+        // Classic: 1020 ONQ GOSUB3000,5000:IFQ=1 ORQ=2THENGOSUB9000 and 1030-1066 read the
+        // Q the GOSUB left behind (after USE, the item number: 3-6 move N/S/E/W)
+        if (!this.fixed) cmd = s.Q;
         if (cmd === 1 || cmd === 2) drawMap(this);
         // 1030
         if (cmd === 5 && s.B < 32) s.B = s.B + 1;
@@ -226,19 +236,21 @@ export class Quest implements G {
         for (s.I = 1; s.I <= 28; s.I++) {
           if (s.A === s.D[s.I][2])
             if (s.B === s.D[s.I][3]) {
-              sc.poke(s.N, s.S1);
+              poke(this, s.N, s.S1);
               return 7000;
             }
         }
         // 1090
-        sc.poke(s.N, s.S1);
+        poke(this, s.N, s.S1);
         s.N = s.C + s.A * s.L + s.B;
-        if (sc.peek(s.N) !== 207) s.S1 = sc.peek(s.N);
+        if (peek(this, s.N) !== 207) s.S1 = peek(this, s.N);
         // 1100
         s.DF = 0;
         s.SWF = 0;
         s.MF = 0;
-        s.Z = 0; // FIX(B5): leaving a site forgets it (was: USE could enter it from anywhere)
+        // FIX(B5): leaving a site forgets it (was: USE could enter it from anywhere)
+        // Classic: 1100 DF=0:SWF=0:MF=0:... -- Z is left as it was
+        if (this.fixed) s.Z = 0;
         clearStatus(this);
         sc.printAt(s.PL, 'YOU ARE IN THE ');
         s.B$ = 'WILDERNESS';
@@ -271,7 +283,7 @@ export class Quest implements G {
         await this.env.io.sound(7, 2);
         // 1170
         sc.print(s.B$);
-        sc.poke(s.N, 207);
+        poke(this, s.N, 207);
         drawPlayerAndSites(this);
         // 1200
         s.BT = 0;
@@ -359,7 +371,7 @@ export class Quest implements G {
           }
         // 1370
         s.N = s.C + s.B + s.A * s.L;
-        sc.poke(s.N, 207);
+        poke(this, s.N, 207);
         return 1000;
       case 7000: {
         s.AL = s.I;
@@ -401,8 +413,12 @@ export class Quest implements G {
         }
       }
       case 5100:
-        // Only reachable without FIX(B4): 7930 GOTO 5100 outside GOSUB 5000 (?RG ERROR at 5130).
-        throw new Error('GOTO 5100 outside GOSUB 5000');
+        // 7930 GOTO 5100 from an encounter entered by GOTO (1084 -> 7000, or the tower) with
+        // a stale SF: Classic B4. Not inside GOSUB 5000, so leaving is ?RG ERROR IN 5130.
+        // In Fixed mode only after a Classic-to-Fixed flip: visit the site, then go on.
+        await search(this, false);
+        drawMap(this);
+        return 1000;
       default:
         throw new Error(`loop: no label ${pc}`);
     }

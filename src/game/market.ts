@@ -2,7 +2,7 @@
 import { tab } from '../contract';
 import { digits } from '../basic/num';
 import { O$, YESNO } from './data';
-import { clearStatus, getChoice, inputNumber, pause, R, waitFor } from './io-helpers';
+import { clearStatus, getChoice, inputNumber, pause, R, sub, waitFor } from './io-helpers';
 import { inventory, pressEnter } from './inventory';
 import { drawMap, stepOff } from './map';
 import type { G } from './state';
@@ -60,9 +60,7 @@ export async function market(g: G): Promise<void> {
   s.ZL = 0;
   sc.cls(0);
   s.VF = 1;
-  sc.print('ITEM      PRICE   WT. QUANTITY');
-  sc.newline();
-  sc.newline();
+  marketHeader(g);
   for (s.I = 1; s.I <= 15; s.I++) {
     if (s.O[s.I][5] === 0) continue; // 8090
     // 8005
@@ -76,6 +74,12 @@ export async function market(g: G): Promise<void> {
     if (s.ZL === 7) {
       await pressEnter(g, 8900);
       if ((s.ZL as number) === 99) break; // 8100
+      // FIX(B22): a clean screen and the header again for the next page
+      // (was: the 16-row screen scrolls and the header goes off the top)
+      if (g.fixed) {
+        sc.cls(0);
+        marketHeader(g);
+      }
     }
     // 8090
   }
@@ -90,6 +94,14 @@ export async function market(g: G): Promise<void> {
   await haggle(g);
 }
 
+/** 8000: the column header and a blank row. */
+function marketHeader(g: G): void {
+  const sc = g.env.screen;
+  sc.print('ITEM      PRICE   WT. QUANTITY');
+  sc.newline();
+  sc.newline();
+}
+
 /** 8280-8610: choose an item, haggle, buy. Returns at every GOTO 7200. */
 export async function haggle(g: G): Promise<void> {
   const s = g.s;
@@ -102,12 +114,12 @@ export async function haggle(g: G): Promise<void> {
     await inputNumber(g);
     if (!(s.Q > 17)) break;
   }
-  s.V = s.O[s.Q][6];
+  s.V = s.O[sub(g, s.Q, 8280)][6];
   s.OL = 3 + R(g, 4) - 5 * (s.V > 150 ? -1 : 0);
   cut8990(g);
-  s.X = s.Q;
+  s.X = s.Q; // X keeps any fraction; O(X,c) truncates it
   clearStatus(g);
-  if (s.O[s.X][5] === 0) {
+  if (s.O[sub(g, s.X, 8280)][5] === 0) {
     sc.printAt(s.PL, s.E$);
     await pause(g, 10005);
     return;
@@ -185,7 +197,7 @@ export async function haggle(g: G): Promise<void> {
         sc.printAt(s.PL, s.H$);
         await pause(g, 10005);
         await inputNumber(g);
-        if (s.Q > s.O[s.X][5]) {
+        if (s.Q > s.O[sub(g, s.X, 8400)][5]) {
           sc.printAt(s.PL, s.M$);
           await pause(g, 10005);
           pc = 8400;
@@ -200,9 +212,12 @@ export async function haggle(g: G): Promise<void> {
           break;
         }
         // 8430
-        s.O[s.X][1] = s.O[s.X][1] + s.Q;
-        s.O[17][1] = s.O[17][1] - s.Q * s.V;
-        s.O[s.X][5] = s.O[s.X][5] - s.Q;
+        {
+          const x = sub(g, s.X, 8430);
+          s.O[x][1] = s.O[x][1] + s.Q;
+          s.O[17][1] = s.O[17][1] - s.Q * s.V;
+          s.O[x][5] = s.O[x][5] - s.Q;
+        }
         return;
       case 8600:
         clearStatus(g);
@@ -210,7 +225,10 @@ export async function haggle(g: G): Promise<void> {
       // falls through
       case 8610:
         await pause(g, 10005);
-        s.O[s.X][6] = Math.floor(s.O[s.X][6] / 4) + s.O[s.X][6];
+        {
+          const x = sub(g, s.X, 8610);
+          s.O[x][6] = Math.floor(s.O[x][6] / 4) + s.O[x][6];
+        }
         return;
       default:
         throw new Error(`haggle: no line ${pc}`);

@@ -5,6 +5,7 @@ import { Quest } from '../game/quest';
 import { BrowserIo } from './browser-io';
 import { buildDemoScreen } from './demo';
 import { mapKey } from './keys';
+import { MODE_KEY, modeLabel, parseMode, speedFor, type Mode } from './mode';
 import { PIXEL_H, PIXEL_W, Renderer } from './renderer';
 import { parse, SAVE_KEY, serialize, type SaveData } from './save';
 import { parseSeed } from './seed';
@@ -59,7 +60,15 @@ function startGame(app: HTMLElement): void {
   app.append(canvas, side);
 
   const io = new BrowserIo({ buttonsEl: buttons });
-  io.speed = load('quest.speed', 'classic') === 'snappy' ? 2 : 1;
+  // Classic / Fixed: the rules (Quest.fixed, read at every fix site) and the timing (io.speed).
+  // Kept here because each game builds a new Quest; applied to it when built and on each click.
+  let mode: Mode = parseMode(load(MODE_KEY, 'fixed'));
+  let quest: Quest | null = null;
+  const applyMode = (): void => {
+    io.speed = speedFor(mode);
+    if (quest) quest.fixed = mode === 'fixed';
+  };
+  applyMode();
   io.beeper.muted = load('quest.muted', '0') === '1';
 
   // Unlock audio on the first touch/press anywhere in the control area, before click fires.
@@ -67,18 +76,21 @@ function startGame(app: HTMLElement): void {
   side.addEventListener('pointerdown', unlockAudio, { passive: true });
   side.addEventListener('touchstart', unlockAudio, { passive: true });
 
-  const speed = el('button', 'tool');
+  const modeButton = el('button', 'tool');
   const mute = el('button', 'tool');
   const seedLabel = el('span', 'seed');
   const paint = (): void => {
-    speed.textContent = io.speed === 2 ? 'Snappy (2x)' : 'Classic';
+    modeButton.textContent = modeLabel(mode);
+    modeButton.title =
+      mode === 'fixed' ? 'Fixed: bug fixes on, 2x speed (click for Classic)' : 'Classic: the 1981 program, bugs and all, 1x speed (click for Fixed)';
     mute.textContent = io.beeper.muted ? 'Muted' : 'Sound on';
   };
-  speed.addEventListener('click', () => {
-    io.speed = io.speed === 2 ? 1 : 2;
-    save('quest.speed', io.speed === 2 ? 'snappy' : 'classic');
+  modeButton.addEventListener('click', () => {
+    mode = mode === 'fixed' ? 'classic' : 'fixed';
+    save(MODE_KEY, mode);
+    applyMode();
     paint();
-    speed.blur();
+    modeButton.blur();
   });
   mute.addEventListener('click', () => {
     io.beeper.unlock();
@@ -88,7 +100,7 @@ function startGame(app: HTMLElement): void {
     mute.blur();
   });
   paint();
-  toolbar.append(speed, mute, seedLabel);
+  toolbar.append(modeButton, mute, seedLabel);
 
   let renderer: Renderer | null = null;
   const landscape = window.matchMedia('(orientation: landscape) and (max-height: 520px)');
@@ -145,25 +157,28 @@ function startGame(app: HTMLElement): void {
     fit();
     const rng = new Mulberry32(seed);
     if (resume) rng.setState(resume.rng);
-    const quest = new Quest({ screen, io, rng });
+    const q = new Quest({ screen, io, rng });
+    quest = q;
+    applyMode();
     // Autosave at every WHAT NOW SIRE? prompt.
-    quest.onCheckpoint = () =>
+    q.onCheckpoint = () =>
       save(
         SAVE_KEY,
-        serialize({ seed, rng: rng.getState(), savedAt: Date.now(), state: quest.state, mem: Array.from(screen.mem) }),
+        serialize({ seed, rng: rng.getState(), savedAt: Date.now(), state: q.state, mem: Array.from(screen.mem) }),
       );
     try {
+      // 'dead', 'won' or 'error' (Classic: a 1981 BASIC error, already printed on the screen)
       if (resume) {
-        quest.restore(resume.state, resume.mem);
-        await quest.loop(1008);
+        q.restore(resume.state, resume.mem);
+        await q.loop(1008);
       } else {
-        await quest.run();
+        await q.run();
       }
     } catch (e) {
       error.textContent = `Error: ${e instanceof Error ? e.message : String(e)}`;
       console.error(e);
     }
-    // The game is over (dead, won or crashed): nothing to resume.
+    // The game is over (dead, won, a Classic BASIC error, or crashed): nothing to resume.
     remove(SAVE_KEY);
     renderer.frame();
     io.setInput({ kind: 'none' });
@@ -188,7 +203,9 @@ function startGame(app: HTMLElement): void {
     seedLabel.textContent = `seed ${saved.seed}`;
     io.latch.take();
     const screen = new VdgScreen();
-    new Quest({ screen, io, rng: new Mulberry32(saved.seed) }).restore(saved.state, saved.mem);
+    quest = new Quest({ screen, io, rng: new Mulberry32(saved.seed) });
+    applyMode();
+    quest.restore(saved.state, saved.mem);
     renderer = new Renderer(canvas, screen);
     io.setInput({ kind: 'choice', keys: 'RN', labels: ['RESUME', 'NEW GAME'] });
     fit();
@@ -239,10 +256,10 @@ function start(): void {
   };
   const io = new BrowserIo({ buttonsEl: buttons, onButton: show });
 
-  const speed = el('button', 'tool', 'Classic');
+  const speed = el('button', 'tool', 'Speed 1x');
   speed.addEventListener('click', () => {
     io.speed = io.speed === 2 ? 1 : 2;
-    speed.textContent = io.speed === 2 ? 'Snappy (2x)' : 'Classic';
+    speed.textContent = `Speed ${io.speed}x`;
   });
   const mute = el('button', 'tool', 'Sound on');
   mute.addEventListener('click', () => {
