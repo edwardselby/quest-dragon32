@@ -25,7 +25,9 @@ so it needs the server or hosting to be reachable).
   Arrow keys move N/S/E/W whenever the game is asking for a direction.
 - On-screen buttons under the canvas follow whatever the game is asking for: a d-pad plus
   the other actions at the main prompt, a phone-style keypad for numbers, and a centred row
-  for Y/N, Enter and other choices, so it plays on a phone. The canvas scales to fill the
+  for Y/N, Enter and other choices, so it plays on a phone. The buttons are styled as Dragon 32 keycaps (pale grey caps, black
+  legends, cream case); each shows the key and, beneath it, what it does. Colours are CSS
+  variables on `:root` in `src/style.css`. The canvas scales to fill the
   window (whole-number scale when it can, fractional on small screens).
 - When a game ends (dead, won, or a Classic BASIC error) a PLAY AGAIN button appears; Enter works too.
 

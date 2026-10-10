@@ -2,7 +2,7 @@
 import { Mulberry32 } from '../basic/rnd';
 import { VdgScreen } from '../basic/screen';
 import { Quest } from '../game/quest';
-import { BrowserIo } from './browser-io';
+import { BrowserIo, trackDown } from './browser-io';
 import { buildDemoScreen } from './demo';
 import { mapKey } from './keys';
 import { MODE_KEY, modeLabel, parseMode, speedFor, type Mode } from './mode';
@@ -52,7 +52,8 @@ function startGame(app: HTMLElement): void {
   const canvas = el('canvas', 'screen');
   const buttons = el('div', 'buttons');
   const toolbar = el('div', 'toolbar');
-  const again = el('button', 'again', 'PLAY AGAIN');
+  const again = el('button', 'cap again', 'PLAY AGAIN');
+  trackDown(again);
   again.hidden = true;
   const error = el('div', 'error');
   const side = el('div', 'side');
@@ -76,8 +77,10 @@ function startGame(app: HTMLElement): void {
   side.addEventListener('pointerdown', unlockAudio, { passive: true });
   side.addEventListener('touchstart', unlockAudio, { passive: true });
 
-  const modeButton = el('button', 'tool');
-  const mute = el('button', 'tool');
+  const modeButton = el('button', 'cap tool');
+  const mute = el('button', 'cap tool');
+  trackDown(modeButton);
+  trackDown(mute);
   const seedLabel = el('span', 'seed');
   const paint = (): void => {
     modeButton.textContent = modeLabel(mode);
@@ -104,7 +107,7 @@ function startGame(app: HTMLElement): void {
 
   let renderer: Renderer | null = null;
   const landscape = window.matchMedia('(orientation: landscape) and (max-height: 520px)');
-  const SIDE_W = 300;
+  const SIDE_W = 340;
   const fit = (): void => {
     const cs = getComputedStyle(app);
     const padH = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
