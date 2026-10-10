@@ -42,18 +42,22 @@ export async function inventory(g: G, entry: 3000 | 3010 | 3030 | 3090 = 3000): 
           s.K = s.O[s.I][2];
           s.TW = s.TW + s.J * s.K;
           if (s.F1 === 0) {
-            listItem(g);
-            s.ZL = s.ZL + 1;
-            if (s.ZL === 7) {
+            // FIX(B22): the page break waits until there is an 8th row to print, then a
+            // clean screen and the header again (was: pause right after the 7th row, so a
+            // list of exactly 7 paused for nothing; and the next page scrolled the header off)
+            if (g.fixed && s.ZL === 7) {
               await pressEnter(g, 8904);
               s.ZL = 0;
               paged = true;
-              // FIX(B22): a clean screen and the header again for the next page
-              // (was: the 16-row screen scrolls and the header goes off the top)
-              if (g.fixed) {
-                sc.cls(0);
-                listHeader(g, titled);
-              }
+              sc.cls(0);
+              listHeader(g, titled);
+            }
+            listItem(g);
+            s.ZL = s.ZL + 1;
+            if (!g.fixed && s.ZL === 7) {
+              await pressEnter(g, 8904);
+              s.ZL = 0;
+              paged = true;
             }
           }
           // 3050

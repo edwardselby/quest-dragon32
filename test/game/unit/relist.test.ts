@@ -10,7 +10,7 @@ function heavy() {
 
 describe('B22: L=LIST at DROP ANYTHING? after a paged list', () => {
   it('Fixed: L shows the pages again and returns to the prompt', async () => {
-    const { q, s, io } = await arena({ m: 1, items: heavy(), script: ['\r', '\r', 'L', '\r', '\r', 'N'] });
+    const { q, s, io } = await arena({ m: 1, items: heavy(), script: ['\r', 'L', '\r', 'N'] });
     s.TW = 99999;
     await runUntilExhausted(q, 1000);
     const prompts = io.snaps.filter((snap) => snap[15].startsWith('WANT TO DROP ANYTHING? L=LIST'));
@@ -38,5 +38,30 @@ describe('B22: L=LIST at DROP ANYTHING? after a paged list', () => {
     await runUntilExhausted(q, 1000);
     expect(io.snaps.some((snap) => snap[15].includes('L=LIST'))).toBe(false);
     expect(io.inputs.some((m) => m.kind === 'choice' && m.keys === 'YNL')).toBe(false);
+  });
+});
+
+describe('B22: a list of exactly 7 rows does not page into an empty screen', () => {
+  it('Fixed USE list with 7 items: no pause, all rows visible at WHICH ITEM?', async () => {
+    const items: Record<number, number> = {};
+    for (let i = 3; i <= 7; i++) items[i] = 1; // light items; + rations + gold = 7 rows
+    const { q, io } = await arena({ items, script: ['U', '\r'] });
+    await runUntilExhausted(q, 1000);
+    const last = io.snaps[io.snaps.length - 1];
+    expect(last[0]).toContain('ITEM');
+    expect(last.join('\n')).not.toContain('PRESS ENTER TO CONTINUE');
+    expect(last[2]).toContain('3  GRAPPLING HOOKS');
+    expect(last[8]).toContain('17 GOLD COINS');
+  });
+  it('Fixed inventory with 8 items pauses once, then page 2 has the header and the 8th row', async () => {
+    const items: Record<number, number> = {};
+    for (let i = 3; i <= 8; i++) items[i] = 1; // light items; + rations + gold = 8 rows
+    const { q, io } = await arena({ items, script: ['I', '\r', '\r'] });
+    await runUntilExhausted(q, 1000);
+    const pause = io.snaps.find((snap) => snap.some((r) => r.startsWith('PRESS ENTER TO CONTINUE')));
+    expect(pause).toBeDefined();
+    const page2 = io.snaps[io.snaps.indexOf(pause!) + 1];
+    expect(page2[0]).toContain('INVENTORY');
+    expect(page2[4]).toContain('17 GOLD COINS');
   });
 });

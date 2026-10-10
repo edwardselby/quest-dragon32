@@ -63,6 +63,16 @@ export async function market(g: G): Promise<void> {
   marketHeader(g);
   for (s.I = 1; s.I <= 15; s.I++) {
     if (s.O[s.I][5] === 0) continue; // 8090
+    // FIX(B22): the page break waits until there is an 8th row to print, then a clean
+    // screen and the header again (was: pause right after the 7th row, so a list of
+    // exactly 7 paused for nothing; and the next page scrolled the header off)
+    if (g.fixed && s.ZL === 7) {
+      await pressEnter(g, 8900);
+      if ((s.ZL as number) === 99) break; // 8100
+      s.ZL = 0;
+      sc.cls(0);
+      marketHeader(g);
+    }
     // 8005
     sc.print(digits(s.I), ' ');
     if (s.I < 10) sc.print(' ');
@@ -71,15 +81,9 @@ export async function market(g: G): Promise<void> {
     sc.newline();
     // 8020
     s.ZL = s.ZL + 1;
-    if (s.ZL === 7) {
+    if (!g.fixed && s.ZL === 7) {
       await pressEnter(g, 8900);
       if ((s.ZL as number) === 99) break; // 8100
-      // FIX(B22): a clean screen and the header again for the next page
-      // (was: the 16-row screen scrolls and the header goes off the top)
-      if (g.fixed) {
-        sc.cls(0);
-        marketHeader(g);
-      }
     }
     // 8090
   }
