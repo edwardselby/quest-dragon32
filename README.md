@@ -1,115 +1,127 @@
-# Quest (Dragon 32) in the browser
+# Quest (Dragon 32, 1981) in the browser
+
+**Play it: https://edwardselby.github.io/quest-dragon32/**
 
 A browser port of *Quest*, the 1981 Dragon 32 BASIC adventure by R. J. Retelle / Aardvark
-Technical Services, published by Dragon Data (catalogue A0502). The game logic is a line-by-line
-TypeScript port of the BASIC recovered from the original tape; it draws onto a 32x16 VDG-style
-text screen rendered to a canvas. Plain TypeScript + Vite + Vitest, no framework.
+Technical Services, published by Dragon Data (catalogue A0502). No published listing of the
+game exists; this one was recovered from the cassette image, then ported by hand, line by
+line, to TypeScript. It draws onto a 32x16 VDG-style text screen on a canvas, with the map
+living in screen memory exactly as it did on the Dragon, and plays with a keyboard or with
+on-screen Dragon 32 keycaps on a phone. Plain TypeScript + Vite + Vitest, no framework, no
+BASIC interpreter.
 
-## Run
+<p align="center">
+  <img src="docs/screenshots/title.png" width="384" alt="Title screen">
+  <img src="docs/screenshots/map.png" width="384" alt="The map: river, mountains, swamp, the Morlock's tower">
+</p>
+<p align="center">
+  <img src="docs/screenshots/market.png" width="384" alt="The city market">
+  <img src="docs/screenshots/fight.png" width="384" alt="A fight: men, weapons, experience and luck">
+</p>
+<p align="center">
+  <img src="docs/screenshots/desktop.png" width="600" alt="The page on a desktop: canvas and keycap controls">
+</p>
+<p align="center">
+  <img src="docs/screenshots/phone.png" width="240" alt="On a phone, portrait">
+  <img src="docs/screenshots/phone-landscape.png" width="520" alt="On a phone, landscape">
+</p>
+
+## The game
+
+You lead ten men across a wilderness: a river that needs a boat, mountains, a swamp, two
+cities with markets, castles, ruins, caves and towers to search for gold and the large key,
+and bands of pilgrims, wizards, ogres and soldiers who may trade, join you or attack. The
+object is the dreaded Morlock's tower in the south-east corner, which needs siege towers and a
+large, well-fed, well-armed company. Feed your men every ten moves or they start dying.
+
+## Run it locally
 
 ```
 npm install
 npm run dev      # dev server (Vite)
 npm run build    # type-check and production build
-npm test         # unit tests
+npm test         # 315 unit, scenario and fuzz tests
 ```
 
-On your phone: `npm run dev -- --host`, then open the Network URL Vite prints (e.g.
-`http://192.168.1.84:5173/`) on the phone; both devices must be on the same Wi-Fi.
-The page has a web manifest, so "Add to Home Screen" opens it standalone (no service worker,
-so it needs the server or hosting to be reachable).
+On your phone: `npm run dev -- --host`, then open the Network URL Vite prints on the phone;
+both devices must be on the same Wi-Fi. The page has a web manifest, so "Add to Home Screen"
+opens it standalone.
 
 ## Controls
 
-- Keyboard: letters, digits, Enter, Backspace and Space, exactly as the game asks for them.
-  Arrow keys move N/S/E/W whenever the game is asking for a direction.
-- On-screen buttons under the canvas follow whatever the game is asking for: a d-pad plus
-  the other actions at the main prompt, a phone-style keypad for numbers, and a centred row
-  for Y/N, Enter and other choices, so it plays on a phone. The buttons are styled as Dragon 32 keycaps (pale grey caps, black
-  legends, cream case); each shows the key and, beneath it, what it does. Colours are CSS
-  variables on `:root` in `src/style.css`. The canvas scales to fill the
-  window (whole-number scale when it can, fractional on small screens).
-- When a game ends (dead, won, or a Classic BASIC error) a PLAY AGAIN button appears; Enter works too.
+- **Keyboard**: letters, digits, Enter, Backspace and Space, exactly as the game asks for
+  them. Arrow keys move N/S/E/W whenever the game is asking for a direction.
+- **On-screen keycaps** follow whatever the game is asking for: a d-pad plus the other
+  actions at the main prompt, a phone-style keypad for numbers, and a row for Y/N, Enter and
+  other choices. Each cap shows the key and, beneath it, what it does.
+- When a game ends (dead, won, or a Classic BASIC error) a PLAY AGAIN button appears; Enter
+  works too.
 
 ## Saving
 
-- The game autosaves at every WHAT NOW SIRE? prompt, in `localStorage` (key `quest.save`).
+- The game autosaves at every WHAT NOW SIRE? prompt, in `localStorage`.
 - Reloading the page with a save shows the saved screen with **RESUME** (or Enter) and
-  **NEW GAME** buttons. RESUME puts you back at that turn's prompt with the same dice;
-  NEW GAME discards the save.
+  **NEW GAME**. RESUME puts you back at that turn's prompt with the same dice.
 - Nothing inside a turn is saved: a refresh mid-battle, mid-market or mid-search goes back to
-  the start of that turn.
-- The save is deleted when the game ends (dead, won or error). With `?seed=` and a save, RESUME
-  continues the saved game and NEW GAME uses the URL seed.
+  the start of that turn. The save is deleted when the game ends.
 
-## Toolbar
+## Fixed and Classic
 
-- **Fixed / Classic**: one toggle for the rules and the timing, remembered in `localStorage`
-  (`quest.mode`). It takes effect at once, in the running game too.
+One toolbar toggle, remembered in `localStorage`, that takes effect at once:
 
-  **Fixed** (default) plays with every bug fix listed in `docs/porting-notes.md` §4 (you can
-  leave the Morlock's tower, USE never moves you, number entry takes digits only, paged lists
-  start on a clean screen, and so on), with delays and sounds at 2x speed. The fight screen's
-  LUCK numbers are the exception: they tick at the Dragon's own pace (about 12 a second) in
-  both modes.
-
-  **Classic** is the 1981 program exactly, bugs and all, at the original Dragon timing. It can
+- **Fixed** (default) plays with every bug fix listed in [`docs/porting-notes.md`](docs/porting-notes.md)
+  §4: you can leave the Morlock's tower (the listing has `IF2THEN6050`, always true), USE
+  never moves you, number entry takes digits only, paged lists start on a clean screen and
+  offer L=LIST at the drop prompt, and so on. Delays and sounds run at 2x speed.
+- **Classic** is the 1981 program exactly, bugs and all, at the original Dragon timing. It can
   end with a real 1981 BASIC error such as `?RG ERROR IN 5130`, printed the way the Dragon
-  printed it; PLAY AGAIN then starts a new game.
-- **Sound on / Muted**: remembered in `localStorage`.
-- **seed N**: the random seed of the current game.
+  printed it.
 
-## URL parameters
+The fight screen's LUCK numbers tick at the Dragon's own pace, about 12 a second, in both
+modes: the original paced that loop with `SOUND 250,1`, and speeding it up made the numbers
+unreadable.
 
-- `?seed=12345` replays the same game (same dice, same map). PLAY AGAIN keeps the seed. Must be
-  a whole number from 0 to 4294967295; anything else is ignored and a random seed is used.
-- `?demo` shows the renderer/keyboard demo screen instead of the game.
+Other toolbar items: **Sound on / Muted**, and the random **seed** of the current game.
+`?seed=12345` on the URL replays the same game (same dice, same map); `?demo` shows the
+renderer's character set.
 
-## Original material and notes
+## How the port works
 
-- `DragonData/` holds the original tape image, manual scans and the recovered listing
-  (`DragonData/source/QUEST.bas`). Never edited.
-- `docs/porting-notes.md` is the port spec, including the table of deliberate bug fixes.
+- `DragonData/source/QUEST.bas` is the recovered listing, 233 lines. `docs/porting-notes.md`
+  is the spec: a walk-through of every routine, the Dragon BASIC semantics the port has to
+  honour (RND, −1/0 booleans, non-short-circuit AND/OR, PRINT@ scrolling, PEEK/POKE of the
+  screen), the table of deliberate deviations and how Classic mode emulates ROM errors.
+- `src/basic/`: the bits of the Dragon that matter. `RND`, number formatting, and the 32x16
+  screen as one `Uint8Array(512)` shared by PRINT and PEEK/POKE. The map lives in it, the
+  terrain under the player is read back with PEEK, and the renderer only reads it.
+- `src/game/`: the port, one function per BASIC routine, with `// 1084` line comments and the
+  original variable names (`s.M`, `s.TW`, `s.O[i][c]`). Top-level GOTO flow is a `switch (pc)`
+  state machine over the listing's labels; `INKEY$` loops become `await io.waitKey()`.
+- `src/host/`: the canvas renderer with a hand-drawn 5x7 font, the keycap controls, a
+  one-slot key latch (a key pressed during a delay is kept for the next prompt, as on the
+  hardware), a WebAudio beeper for SOUND, the save system and the page.
+- `test/`: unit tests for the BASIC runtime, scenario tests that inject state and force dice
+  through a scripted Io, a regression test for every fix in each mode, and a fuzz run of 100
+  seeds x 500 random keys in both modes. `npm run shots` regenerates `docs/screenshots/` from
+  the screen buffer with the same font and palette the canvas uses.
+- `tools/cas2bas.py`: the Dragon `.cas` parser and BASIC detokeniser that produced the
+  listing. The dump has bit-slips between blocks, so it scans bit by bit for sync bytes and
+  accepts a block only when its checksum validates. All 47 blocks validated.
 
-## Manual playtest checklist
+## Provenance and rights
 
-1. Load the page: title screen shows; any key (or button) continues.
-2. Set-up prompts accept input; the map appears.
-3. Move N, S, E and W with keys and with arrow keys; the player block moves.
-4. Walk into a river without a boat: refused with a message.
-5. Open the inventory (I) and leave it again.
-6. Enter a city: buy an item, then sell one; gold changes correctly.
-7. Reach a castle holding the key: entry works; without it, it does not.
-8. Trigger an encounter: try attack, run, and a friendly meeting.
-9. Reach the tower and play through to the end.
-10. Die (or win): PLAY AGAIN appears; click it and Enter both start a fresh game.
-11. Reload with `?seed=42` twice: the map is identical.
-12. Toggle Fixed/Classic and Mute; reload and confirm they stick.
-13. At 360 px width: no horizontal scroll, buttons wrap, all targets are easy to tap.
-14. Move a few turns, refresh, press RESUME: the map, position, men and inventory are as
-    they were. Refresh again and press NEW GAME: a fresh game starts.
-15. Portrait at 360 px wide: no horizontal scroll, buttons reachable with a thumb.
-16. Landscape phone (e.g. 740x360): canvas and buttons side by side, nothing scrolls.
-17. Add to home screen and open it: standalone, no browser chrome.
-18. Sound plays after the first tap (iOS Safari included).
-19. Toggle Classic, walk to the tower and press L at ATTACK OR LEAVE?: it attacks (B1); toggle back to Fixed.
+The game is © 1981 R. J. Retelle / Aardvark Technical Services, licensed to Dragon Data Ltd.
+This repository contains the recovered listing and four screenshots from the
+[Dragon Archive](https://archive.worldofdragon.org/index.php?title=Quest) for study and
+preservation; they are not covered by the MIT licence on the port (see [LICENSE](LICENSE)).
+If you hold the rights and want them removed, open an issue.
 
-## Provenance
+The cassette image and the manual scans are deliberately not in the repository. The tape is
+the TOSEC file `Quest (1981)(Dragon Data).cas` (12053 bytes, sha256
+`ee6e8a0b44e1e349034f1a5e5fc2dc2358d12041c650d856d883c913c49a3cee`) from the
+"Dragon Data Dragon - Games - [CAS]" set mirrored on archive.org; the manual is on the Dragon
+Archive page above. Put the `.cas` under `DragonData/` and run `tools/cas2bas.py` on it to
+reproduce `QUEST.bas`.
 
-Text/strategy adventure by R. J. Retelle / Aardvark Technical Services, licensed to Dragon Data
-Ltd (catalogue A0502). The copyright string in the program says 1981.
-
-- `DragonData/Quest_1982_DragonData_cas/Quest (1981)(Dragon Data).zip`: TOSEC cassette image,
-  from the archive.org mirror `netmanyagi_dragon-data-dragon` of the "Dragon Data Dragon - Games -
-  [CAS]" TOSEC set. The `extracted/` folder holds the unzipped `.cas` (12053 bytes).
-  sha256 of the .cas: `ee6e8a0b44e1e349034f1a5e5fc2dc2358d12041c650d856d883c913c49a3cee`
-- `DragonData/docs/`: manual scans (6 pages), tape inlay photo and 4 screenshots from
-  https://archive.worldofdragon.org/index.php?title=Quest
-- `DragonData/source/QUEST.bas`: the BASIC program detokenised from the tape (233 lines). No
-  published listing of this game exists; this was recovered from the tokenised BASIC on the tape.
-- `tools/cas2bas.py`: the Dragon .cas parser / BASIC detokeniser used to produce QUEST.bas. The
-  dump has bit-slips between blocks, so it scans bit by bit for sync bytes and accepts a block
-  only when its checksum validates. All 47 blocks validated.
-
-The Dragon Archive's own download (`Quest (1982)(Dragon Data)[!].zip`) was returning HTTP 500 on
-2026-10-09; the TOSEC file is a different dump and has not been compared against it.
+The port was written in a pair-programming session with Claude (Anthropic); the commit
+trailers say which.

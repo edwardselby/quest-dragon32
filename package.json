@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "shots": "vite build --ssr tools/screenshots.ts --outDir .shots-build --emptyOutDir && node .shots-build/screenshots.js docs/screenshots"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

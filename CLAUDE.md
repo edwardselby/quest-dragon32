@@ -14,7 +14,7 @@ Plain TypeScript + Vite + Vitest, no framework.
 - `src/testing/` — `ScriptedIo` for deterministic tests.
 - `test/` — Vitest; `test/smoke.test.ts` holds the invariants.
 - `docs/briefs/` — one brief per delegated task. `docs/porting-notes.md` — the spec.
-- `DragonData/` — the original tape image, docs and listing. **Never edit.**
+- `DragonData/` — the recovered listing and the Dragon Archive screenshots (the tape image and manual scans stay local, gitignored). **Never edit.**
 - `tools/cas2bas.py` — the tape parser / detokeniser that produced `QUEST.bas`.
 
 ## Gates

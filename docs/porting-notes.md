@@ -4,7 +4,7 @@ Status: current. The spec for the port. `DragonData/source/QUEST.bas` is the sou
 when this document and the listing disagree, the listing wins and this document gets fixed.
 
 The game: *Quest*, Dragon Data A0502, by R. J. Retelle / Aardvark Technical Services, 1981.
-233 lines of Dragon BASIC. The manual is `DragonData/docs/Quest_Manual_03.jpg` and `_04.jpg`;
+233 lines of Dragon BASIC. The manual (pages 3 and 4; scans kept locally, not in the repository, see README) covers the rules;
 screenshots `DragonData/docs/Quest_Screenshot_01..04.png`.
 
 ## 1. Shape of the program
