@@ -3,7 +3,7 @@
 import { tab } from '../contract';
 import { digits } from '../basic/num';
 import { battle } from './battle';
-import { D$, O$, SEARCH_MODE, YESNO } from './data';
+import { D$, O$, SEARCH_MODE, YESNO, YESNO_LIST } from './data';
 import { basicError, clearStatus, deathCheck, inputNumber, pause, R, sub, waitFor } from './io-helpers';
 import { drawMap, stepOff } from './map';
 import type { G } from './state';
@@ -18,11 +18,13 @@ export async function inventory(g: G, entry: 3000 | 3010 | 3030 | 3090 = 3000): 
   const sc = g.env.screen;
   let pc: number = entry;
   let titled = false; // the list header came from 3000 (with the title) rather than 3010
+  let paged = false; // FIX(B22): the list ran past one page, so page 1 is no longer on screen
   for (;;) {
     switch (pc) {
       case 3000:
         sc.cls(0);
         titled = true;
+        paged = false;
         listHeader(g, true);
       // falls through
       case 3010:
@@ -45,6 +47,7 @@ export async function inventory(g: G, entry: 3000 | 3010 | 3030 | 3090 = 3000): 
             if (s.ZL === 7) {
               await pressEnter(g, 8904);
               s.ZL = 0;
+              paged = true;
               // FIX(B22): a clean screen and the header again for the next page
               // (was: the 16-row screen scrolls and the header goes off the top)
               if (g.fixed) {
@@ -73,15 +76,25 @@ export async function inventory(g: G, entry: 3000 | 3010 | 3030 | 3090 = 3000): 
         sc.newline();
         // 3085
         if (s.Z === 5) {
-          await sell(g);
+          if ((await sell(g, paged)) === 'relist') {
+            pc = 3000; // FIX(B22): L at SELL ANYTHING? shows the pages again
+            break;
+          }
           return;
         }
         pc = 3090;
         break;
       case 3090: {
-        sc.printAt(s.PL, s.D$, ' DROP ANYTHING?');
+        // FIX(B22): once the list has paged, page 1 is gone; offer L to list it again
+        // (was: any key but Y means no, and you had to remember page 1)
+        const relist = g.fixed && paged;
+        sc.printAt(s.PL, s.D$, relist ? ' DROP ANYTHING? L=LIST' : ' DROP ANYTHING?');
         // 3095
-        s.A$ = await waitFor(g, YESNO);
+        s.A$ = await waitFor(g, relist ? YESNO_LIST : YESNO);
+        if (relist && s.A$ === 'L') {
+          pc = 3000;
+          break;
+        }
         // 3100
         if (s.A$ !== 'Y') {
           s.Q = 1;
@@ -390,17 +403,24 @@ async function rope(g: G): Promise<void> {
   drawMap(g);
 }
 
-/** 8700-8810: selling (reached from 3085 in a city); RETURNs to 3000's caller. */
-export async function sell(g: G): Promise<void> {
+/**
+ * 8700-8810: selling (reached from 3085 in a city); RETURNs to 3000's caller.
+ * `paged`: the inventory list ran past one page; FIX(B22) then offers L to list it again,
+ * and the result 'relist' asks the caller to redo 3000.
+ */
+export async function sell(g: G, paged = false): Promise<'relist' | void> {
   const s = g.s;
   const sc = g.env.screen;
   let pc = 8700;
   for (;;) {
     switch (pc) {
-      case 8700:
-        sc.printAt(s.PL, s.D$, ' SELL ANYTHING?');
-        s.A$ = await waitFor(g, YESNO);
+      case 8700: {
+        const relist = g.fixed && paged;
+        sc.printAt(s.PL, s.D$, relist ? ' SELL ANYTHING? L=LIST' : ' SELL ANYTHING?');
+        s.A$ = await waitFor(g, relist ? YESNO_LIST : YESNO);
+        if (relist && s.A$ === 'L') return 'relist';
         if (s.A$ !== 'Y') return;
+      }
       // falls through
       case 8710:
         clearStatus(g);

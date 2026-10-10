@@ -97,4 +97,6 @@ export const CHOICE: Record<string, InputMode> = {
 /** 5115 SEARCH OR LEAVE?: S searches, any other key leaves. */
 export const SEARCH_MODE: InputMode = { kind: 'choice', keys: 'SL', labels: ['SEARCH', 'LEAVE'] };
 export const YESNO: InputMode = { kind: 'yesno' };
+/** FIX(B22): Y / N / L=LIST at the drop and sell prompts when the list ran to more than one page. */
+export const YESNO_LIST: InputMode = { kind: 'choice', keys: 'YNL', labels: ['YES', 'NO', 'LIST'] };
 export const NUMBER: InputMode = { kind: 'number' };
