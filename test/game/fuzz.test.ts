@@ -45,7 +45,7 @@ function nonFinite(v: unknown, path: string, out: string[]): void {
 
 describe(`fuzz: ${SEEDS} seeds x ${KEYS} random keys`, () => {
   it('never crashes and never corrupts the state', async () => {
-    const results = { exhausted: 0, dead: 0, won: 0 };
+    const results = { exhausted: 0, dead: 0, won: 0, error: 0 };
     for (let seed = 1; seed <= SEEDS; seed++) {
       const screen = new CheckedScreen();
       const io = new ScriptedIo(randomScript(seed), screen);
