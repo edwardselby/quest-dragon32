@@ -81,11 +81,24 @@ export function drawPlayerAndSites(g: G): void {
   const s = g.s;
   const sc = g.env.screen;
   // 9100
-  sc.poke(s.C + s.B + s.A * s.L, 207);
+  poke(g, s.C + s.B + s.A * s.L, 207);
   // 9110
   for (s.X = 1; s.X <= 28; s.X++) {
     if (s.D[s.X][4] < 1) sc.poke(s.C + s.D[s.X][2] * s.L + s.D[s.X][3], s.D[s.X][1]);
   }
+}
+
+/**
+ * POKE / PEEK at the player's address N. Only Classic mode can take B outside 1..32 (B5:
+ * USE the key away from a site, then 3500 steps off to B=0 or B=33...); in row 1 that puts
+ * N below the screen. The Dragon would touch the RAM there; the port ignores the POKE and
+ * PEEKs 0. Inside the screen these are plain POKE / PEEK.
+ */
+export function poke(g: G, addr: number, code: number): void {
+  if (addr >= 1024 && addr <= 1535) g.env.screen.poke(addr, code);
+}
+export function peek(g: G, addr: number): number {
+  return addr >= 1024 && addr <= 1535 ? g.env.screen.peek(addr) : 0;
 }
 
 /** 3500-3510: step off a site, left or right at random. */

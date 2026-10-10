@@ -3,7 +3,7 @@ import type { InputMode } from '../contract';
 
 const ARROWS: Record<string, string> = { ArrowUp: 'N', ArrowDown: 'S', ArrowRight: 'E', ArrowLeft: 'W' };
 
-/** Map a KeyboardEvent to a game key ('A'..'Z', '0'..'9', '\r', '\b', ' ') or null. Arrows map to N/S/E/W in a choice mode containing them. */
+/** Map a KeyboardEvent to a game key ('A'..'Z', '0'..'9', '-', '.', '\r', '\b', ' ') or null. Arrows map to N/S/E/W in a choice mode containing them. */
 export function mapKey(ev: Pick<KeyboardEvent, 'key'>, mode: InputMode): string | null {
   const k = ev.key;
   if (k === 'Enter') return '\r';
@@ -11,7 +11,7 @@ export function mapKey(ev: Pick<KeyboardEvent, 'key'>, mode: InputMode): string 
   if (k === ' ' || k === 'Spacebar') return ' ';
   if (k.length === 1) {
     const u = k.toUpperCase();
-    if (/^[A-Z0-9]$/.test(u)) return u;
+    if (/^[A-Z0-9.-]$/.test(u)) return u; // '-' and '.' only matter to Classic number entry
     return null;
   }
   const dir = ARROWS[k];

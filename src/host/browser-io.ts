@@ -15,7 +15,7 @@ export interface BrowserIoOptions {
 }
 
 export class BrowserIo implements Io {
-  /** 1 = Classic (Dragon timing, default), 2 = Snappy. */
+  /** Delay/sound speed factor, set by the host: 1 = Classic (Dragon timing), 2 = Fixed. */
   speed = 1;
   readonly latch: KeyLatch;
   readonly beeper: Beeper;

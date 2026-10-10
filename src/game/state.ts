@@ -96,4 +96,6 @@ export function newState(): GameState {
 export interface G {
   s: GameState;
   env: GameEnv;
+  /** Fixed (true) applies every FIX(Bn); Classic (false) is the listing. Read at each fix site. */
+  fixed: boolean;
 }
