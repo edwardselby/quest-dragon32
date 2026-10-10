@@ -112,6 +112,8 @@ describe('attacking (A)', () => {
     expect(s5[4].slice(12, 16).trim()).toBe('31');
     expect(s5[4].slice(24, 28).trim()).toBe('32');
     expect(io.sounds.filter(([tone]) => tone === 250)).toHaveLength(3);
+    // each pass is paced by a wall-clock tick (the Dragon's ~85 ms), not by the host's speed
+    expect(io.ticks).toEqual([85, 85, 85]);
   });
 
   it('forced rolls take BM to 0: YOU WON!, the salvage, and the loot', async () => {

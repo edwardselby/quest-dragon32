@@ -1,5 +1,5 @@
 // T3 owns this file. Lines 6000-6050 (the tower), 7300-7960 (encounters), 9500 (victory).
-import { tab } from '../contract';
+import { DELAY_LUCK, tab } from '../contract';
 import { D$, O$, ARF, FRT } from './data';
 import { clearStatus, deathCheck, GameEnd, getChoice, pause, R, tick } from './io-helpers';
 import { inventory } from './inventory';
@@ -174,8 +174,10 @@ export async function battle(g: G, entry: number): Promise<5100 | 1330> {
         sc.printAt(128, 'LUCK');
         // 7480
         g.env.io.setInput({ kind: 'stop' });
+        // One pass took ~85 ms on the Dragon (the SOUND plus the interpreter); the host's
+        // speed factor would make the numbers unreadable, so the pace is a wall-clock tick.
         do {
-          await g.env.io.sound(250, 1);
+          await Promise.all([g.env.io.sound(250, 1), g.env.io.tick(DELAY_LUCK)]);
           s.I = R(g, 100);
           s.J = R(g, 100);
           sc.printAt(140, s.I, '        ', s.J);

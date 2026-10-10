@@ -95,7 +95,7 @@ variable reuse.
 14. **`THEN NEXT : GOTO` idiom (7000, 6100).** If the test fails, NEXT continues the loop; only when the loop runs out does the GOTO run. If the test passes, it falls to the next line with the loop variable set. On exhaustion the variable is final+1 (6100: SP=10 → SP becomes 0). 2000 RETURNs from inside a FOR.
 15. **ON … GOTO/GOSUB out of range falls through**: 1020 (Q=3..6), 7020, 7400 (Q=0 → back to 7400).
 16. **ELSE binds to nested IFs**: 8360 (Y → 8400), 7220, 7505, 7510, 8710.
-17. **INKEY$ busy loops:** 15, 2000, 2110, 3095, 5045, 5115, 8355, 8700 (reprints the prompt each poll; printing once is equivalent), 8725, 8910. 7480 is a real polling loop paced by SOUND 250,1: use `inkey()` plus `await sound()`.
+17. **INKEY$ busy loops:** 15, 2000, 2110, 3095, 5045, 5115, 8355, 8700 (reprints the prompt each poll; printing once is equivalent), 8725, 8910. 7480 is a real polling loop paced by SOUND 250,1: use `inkey()` plus `await sound()`. On the hardware one pass is the SOUND (~62 ms) plus the interpreter's two RNDs, PRINT@ and INKEY$ (~20-30 ms), about 11-12 updates a second; the port paces each pass with a wall-clock `io.tick(DELAY_LUCK)` (85 ms) alongside the sound, in both modes, because the host's 2x speed factor would turn the numbers into a blur.
 18. **Subroutines clobber globals:** 2000 and 6100 → I. 3030 → I, J, K, X. 9000 → I, J. 9110 → X. Delays → WT. 2100 → Q (B6) and A$.
 19. **CLEAR32 zeroes everything.** EG, EX, F, BC, DF, Z, SF, FA, SU start at 0. Empty DATA fields are 0.
 20. **Keys** are uppercase. Any key other than Y means no (3100, 5050, 8360, 8700, 8725). Any key other than S means leave (5120).
@@ -150,7 +150,9 @@ Not a bug: 3500 (`B=B-1`, maybe `+2`) never clamps, but it only runs while stand
 
 The toolbar's **Classic / Fixed** toggle sets `Quest.fixed` (every fix site reads it when it
 runs, so a flip takes effect at once; a resumed save uses the current toggle) and the host
-timing (Classic 1x, Fixed 2x; the game does not know). Classic is the listing, bugs and all.
+timing (Classic 1x, Fixed 2x; the game does not know). The one wait that is not scaled is the
+luck loop's tick (7480, `io.tick`): its pace is gameplay, so it runs at the Dragon's ~85 ms per
+pass in both modes. Classic is the listing, bugs and all.
 Where the 1981 program would stop with a BASIC run-time error, `basicError()` prints what
 the ROM prints (CR, `?XX ERROR IN n`, CR, `OK`, CR) and throws `BasicError` (a `GameEnd`);
 `run()`/`loop()` resolve `{ outcome: 'error', error: { code, line } }`.

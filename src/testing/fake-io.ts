@@ -17,6 +17,8 @@ export class ScriptedIo implements Io {
   readonly delays: number[] = [];
   /** Every sound(tone, dur) requested, in order. */
   readonly sounds: Array<[number, number]> = [];
+  /** Every tick(ms) requested, in order. */
+  readonly ticks: number[] = [];
   /** Every setInput(mode), in order. */
   readonly inputs: InputMode[] = [];
   /** Row 15 of the screen at each waitKey(), if a screen was given. */
@@ -60,6 +62,10 @@ export class ScriptedIo implements Io {
   }
   sound(tone: number, dur: number): Promise<void> {
     this.sounds.push([tone, dur]);
+    return Promise.resolve();
+  }
+  tick(ms: number): Promise<void> {
+    this.ticks.push(ms);
     return Promise.resolve();
   }
 }

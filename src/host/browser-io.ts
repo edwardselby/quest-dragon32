@@ -127,4 +127,8 @@ export class BrowserIo implements Io {
   sound(tone: number, dur: number): Promise<void> {
     return this.beeper.play(tone, (dur * SOUND_UNIT_MS) / this.speed);
   }
+  /** Wall clock: the speed factor does not apply (the luck loop's pace is gameplay). */
+  tick(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
 }

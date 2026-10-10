@@ -64,6 +64,11 @@ export interface Io {
   delay(ms: number): Promise<void>;
   /** SOUND tone,dur. Resolves when the sound has finished (dur * ~60 ms at 1x). */
   sound(tone: number, dur: number): Promise<void>;
+  /**
+   * A wall-clock wait the host must NOT scale by its speed factor: for reaction-time loops
+   * (7480), whose pace is part of the game. Runs alongside any sound of the same pass.
+   */
+  tick(ms: number): Promise<void>;
 }
 
 export interface GameEnv {
@@ -86,6 +91,11 @@ export const DELAY_MSG = 1500;
 export const DELAY_TICK = 40;
 /** One SOUND duration unit at 1x speed. */
 export const SOUND_UNIT_MS = 60;
+/**
+ * One pass of the luck loop (7480) on the Dragon: SOUND 250,1 (~62 ms) plus the interpreter's
+ * two RNDs, a PRINT@ of two numbers and INKEY$ (~20-30 ms). Wall clock, in every mode.
+ */
+export const DELAY_LUCK = 85;
 
 /** Screen codes the game relies on. */
 export const CODE = {

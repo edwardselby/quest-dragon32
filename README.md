@@ -49,7 +49,9 @@ so it needs the server or hosting to be reachable).
 
   **Fixed** (default) plays with every bug fix listed in `docs/porting-notes.md` §4 (you can
   leave the Morlock's tower, USE never moves you, number entry takes digits only, paged lists
-  start on a clean screen, and so on), with delays and sounds at 2x speed.
+  start on a clean screen, and so on), with delays and sounds at 2x speed. The fight screen's
+  LUCK numbers are the exception: they tick at the Dragon's own pace (about 12 a second) in
+  both modes.
 
   **Classic** is the 1981 program exactly, bugs and all, at the original Dragon timing. It can
   end with a real 1981 BASIC error such as `?RG ERROR IN 5130`, printed the way the Dragon
