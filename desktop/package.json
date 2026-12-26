@@ -19,7 +19,7 @@
     "appId": "work.origami.quest",
     "productName": "Quest",
     "files": ["main.cjs", "Quest.html"],
-    "icon": "../public/icon-512.png",
+    "icon": "icon.png",
     "directories": { "output": "dist" },
     "win": { "target": "portable" },
     "portable": { "artifactName": "Quest.exe" },

@@ -7,7 +7,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 
 /** A page opened from disk cannot fetch a manifest; swap the PWA links for an inlined icon. */
 function standaloneHead(): Plugin {
-  const icon = readFileSync('public/icon-192.png').toString('base64');
+  const icon = readFileSync('desktop/icon.png').toString('base64');
   return {
     name: 'quest-standalone-head',
     transformIndexHtml: (html) =>
