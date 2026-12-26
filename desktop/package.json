@@ -1,0 +1,33 @@
+{
+  "name": "quest-desktop",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Quest, the 1981 Dragon 32 adventure, as a desktop app",
+  "author": "Edward Selby",
+  "license": "MIT",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win --x64 --publish never",
+    "dist:mac": "electron-builder --mac --universal --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "work.origami.quest",
+    "productName": "Quest",
+    "files": ["main.cjs", "Quest.html"],
+    "icon": "../public/icon-512.png",
+    "directories": { "output": "dist" },
+    "win": { "target": "portable" },
+    "portable": { "artifactName": "Quest.exe" },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.adventure-games",
+      "identity": "-"
+    },
+    "dmg": { "artifactName": "Quest.dmg", "title": "Quest" }
+  }
+}

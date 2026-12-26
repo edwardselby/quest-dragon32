@@ -1,0 +1,47 @@
+QUEST
+A fantasy adventure for the Dragon 32 home computer, 1981.
+Rebuilt line by line from the original cassette tape so it plays on a modern computer.
+
+Cross the wilderness, trade in the cities, hire fighters, survive what you meet on the
+road, and find your way to the Dark Tower.
+
+
+HOW TO START
+
+  On Windows:  double-click  Quest.exe
+               (it takes a few seconds the first time)
+
+  On a Mac:    double-click  Quest.dmg , then double-click Quest in the window that opens
+
+  On anything: double-click  Quest.html  - the same game, in your web browser.
+               This one always works.
+
+You can copy any of these onto the computer and play from there; the stick is not needed
+once you have. Nothing is installed and nothing uses the internet.
+
+
+IF THE COMPUTER COMPLAINS
+
+The game is home-made, so it has no paid-for publisher certificate, and the computer may
+ask if you are sure the first time.
+
+  Windows says "Windows protected your PC":
+      click "More info", then "Run anyway".
+
+  Mac says it "could not verify" Quest:
+      open System Settings > Privacy & Security, scroll down, click "Open Anyway".
+
+  Or skip all that and use Quest.html.
+
+
+HOW TO PLAY
+
+  Use the keyboard, or click the keys drawn under the screen.
+  The keys you can press right now are always shown there.
+  N S E W (or the arrow keys) move you around the map.  I shows what you are carrying.
+  F11 makes the game fill the screen (Windows).
+
+The game saves by itself after every move. Close it whenever you like; next time it will
+offer RESUME. The save is kept on the computer you played on, not on this stick.
+
+Good luck. You will need it.
