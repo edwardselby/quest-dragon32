@@ -1,0 +1,99 @@
+name: Desktop apps and USB stick
+
+# Builds the single-file game, wraps it as a Windows and a Mac app, launches each app once
+# on its own system as a check, and collects everything for a USB stick in one artifact.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - desktop/**
+      - vite.usb.config.ts
+      - .github/workflows/desktop.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            script: dist:win
+            out: Quest.exe
+            bin: dist/win-unpacked/Quest.exe
+          - os: macos-latest
+            script: dist:mac
+            out: Quest.dmg
+            bin: dist/mac-universal/Quest.app/Contents/MacOS/Quest
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the single-file game
+        run: |
+          npm ci
+          npm run build:usb
+          cp usb/Quest.html desktop/Quest.html
+      - name: Build the app
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm ci
+          npm run ${{ matrix.script }}
+          ls -la dist
+      - name: Launch it once
+        working-directory: desktop
+        env:
+          SMOKE_OUT: ${{ github.workspace }}/smoke.txt
+          SMOKE_SHOT: ${{ github.workspace }}/smoke-${{ runner.os }}.png
+        run: |
+          "${{ matrix.bin }}" --smoke &
+          for i in $(seq 1 60); do [ -f "$SMOKE_OUT" ] && break; sleep 1; done
+          cat "$SMOKE_OUT"
+          grep -q '^ok ' "$SMOKE_OUT"
+      - name: Check the Mac signature
+        if: runner.os == 'macOS'
+        working-directory: desktop
+        run: codesign --verify --deep --strict --verbose=2 dist/mac-universal/Quest.app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-${{ runner.os }}
+          path: |
+            desktop/dist/${{ matrix.out }}
+            usb/Quest.html
+            smoke-${{ runner.os }}.png
+          if-no-files-found: warn
+
+  stick:
+    needs: app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+      - name: Lay out the stick
+        run: |
+          mkdir QUEST
+          cp parts/app-Windows/desktop/dist/Quest.exe QUEST/
+          cp parts/app-macOS/desktop/dist/Quest.dmg QUEST/
+          cp parts/app-Windows/usb/Quest.html QUEST/
+          cp "desktop/stick/READ ME.txt" QUEST/
+          ls -la QUEST
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QUEST-usb-stick
+          path: QUEST

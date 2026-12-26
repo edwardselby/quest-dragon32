@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:usb": "tsc --noEmit && vite build -c vite.usb.config.ts",
     "preview": "vite preview",
     "test": "vitest run",
     "shots": "vite build --ssr tools/screenshots.ts --outDir .shots-build --emptyOutDir && node .shots-build/screenshots.js docs/screenshots"
@@ -15,6 +16,7 @@
     "@types/node": "^26.6.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.4",
+    "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.0.3"
   }
 }
