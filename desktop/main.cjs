@@ -44,7 +44,8 @@ async function smoke(win) {
   };
   const errors = [];
   win.webContents.on('console-message', (e) => {
-    if (e.level === 'error') errors.push(e.message);
+    // Chromium reports this layout notice at error level; it is not a fault.
+    if (e.level === 'error' && !e.message.startsWith('ResizeObserver loop')) errors.push(e.message);
   });
   setTimeout(() => done('timeout', 2), 45000);
   try {
